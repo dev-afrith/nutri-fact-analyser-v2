@@ -3,6 +3,7 @@ import { icon } from '../utils/icons.js';
 import { api } from '../services/api.js';
 import { getActiveProfile, setState } from '../state/store.js';
 import { foodImageWithFallback, sourceBadge, skeletonCard, emptyState, errorState } from '../components/ui.js';
+import { resolveFoodImage, isFallbackImage } from '../utils/imageResolver.js';
 import { showToast } from '../components/feedback.js';
 import { escapeHtml, formatNumber } from '../utils/a11y.js';
 import { animateStaggerCards, initCardTilt } from '../animations/motion.js';
@@ -27,7 +28,7 @@ function saveRecentSearch(q) {
 }
 
 export function renderExplorePage(root, navigate, queryParams = {}) {
-  let activeCategory = 'All';
+  let activeCategory = queryParams.cat || 'All';
   let searchQuery = queryParams.q || '';
   let page = 0;
   let items = [];
@@ -37,9 +38,21 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
   let abortCtrl = null;
   let debounceTimer = null;
 
+  function syncExploreUrl() {
+    const params = new URLSearchParams();
+    if (searchQuery.trim()) params.set('q', searchQuery.trim());
+    if (activeCategory && activeCategory !== 'All') params.set('cat', activeCategory);
+    const qs = params.toString();
+    const targetHash = qs ? `#explore?${qs}` : '#explore';
+    if (window.location.hash !== targetHash) {
+      window.history.replaceState(null, '', targetHash);
+    }
+  }
+
   async function fetchFoods(append = false) {
     if (abortCtrl) abortCtrl.abort();
-    abortCtrl = new AbortController();
+    const reqCtrl = new AbortController();
+    abortCtrl = reqCtrl;
     loading = true;
     errorMsg = '';
     if (!append) renderList();
@@ -47,18 +60,21 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
     try {
       const cat = activeCategory === 'All' ? '' : activeCategory;
       const res = searchQuery.trim()
-        ? await api.searchFoods(searchQuery.trim(), cat, page, abortCtrl.signal)
-        : await api.exploreFoods(cat, page, abortCtrl.signal);
+        ? await api.searchFoods(searchQuery.trim(), cat, page, reqCtrl.signal)
+        : await api.exploreFoods(cat, page, reqCtrl.signal);
 
+      if (reqCtrl.signal.aborted) return;
       const newItems = res.items || [];
       items = append ? [...items, ...newItems] : newItems;
       hasMore = Boolean(res.hasMore);
     } catch (err) {
-      if (err.name === 'AbortError') return;
+      if (err.name === 'AbortError' || reqCtrl.signal.aborted) return;
       errorMsg = err.message || 'Unable to load foods.';
     } finally {
-      loading = false;
-      renderList();
+      if (!reqCtrl.signal.aborted) {
+        loading = false;
+        renderList();
+      }
     }
   }
 
@@ -72,12 +88,12 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
           </p>
         </div>
 
-        <div class="relative">
+        <form id="explore-search-form" class="relative">
           <label for="explore-search" class="sr-only">Search foods</label>
           <span class="absolute left-4 top-1/2 -translate-y-1/2 text-light-outline">${icon('search', 'w-5 h-5')}</span>
           <input id="explore-search" type="search" autocomplete="off" value="${escapeHtml(searchQuery)}" placeholder="Search foods (e.g., Water, Banana, Vegetable Biryani, Fanta)..." class="w-full min-h-[48px] pl-12 pr-4 rounded-full border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-ambient" />
           <div id="explore-autocomplete" class="hidden absolute left-0 right-0 top-14 z-30 rounded-xl glass-panel shadow-ambient-lg overflow-hidden divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/40"></div>
-        </div>
+        </form>
 
         <!-- Recent & Popular Suggestions -->
         <div class="flex flex-wrap items-center gap-2">
@@ -114,17 +130,29 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
     root.innerHTML = renderAppShell({ activeRoute: 'explore', contentHtml });
     bindShellEvents(root, () => renderShell());
 
+    const searchForm = root.querySelector('#explore-search-form');
     const searchInput = root.querySelector('#explore-search');
     const autoBox = root.querySelector('#explore-autocomplete');
+
+    searchForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearTimeout(debounceTimer);
+      autoBox?.classList.add('hidden');
+      searchQuery = searchInput?.value || '';
+      page = 0;
+      syncExploreUrl();
+      if (searchQuery.trim().length >= 2) {
+        saveRecentSearch(searchQuery.trim());
+      }
+      await fetchFoods(false);
+    });
 
     searchInput?.addEventListener('input', (e) => {
       searchQuery = e.target.value;
       page = 0;
+      syncExploreUrl();
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(async () => {
-        if (searchQuery.trim().length >= 2) {
-          saveRecentSearch(searchQuery.trim());
-        }
         await fetchFoods(false);
         if (searchQuery.trim().length >= 2 && items.length && autoBox && document.activeElement === searchInput) {
           autoBox.innerHTML = items.slice(0, 5).map((f) => `
@@ -140,6 +168,7 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
           autoBox.querySelectorAll('[data-auto-pick]').forEach((b) => {
             b.addEventListener('click', async () => {
               autoBox.classList.add('hidden');
+              saveRecentSearch(b.dataset.autoPick);
               const profile = getActiveProfile();
               const analysis = await api.analyzeFood({
                 profileId: profile?.id,
@@ -169,6 +198,7 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
       btn.addEventListener('click', () => {
         searchQuery = btn.dataset.quickQ;
         if (searchInput) searchInput.value = searchQuery;
+        syncExploreUrl();
         saveRecentSearch(searchQuery);
         page = 0;
         fetchFoods(false);
@@ -179,8 +209,8 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
       btn.addEventListener('click', () => {
         activeCategory = btn.dataset.cat;
         page = 0;
+        syncExploreUrl();
         renderShell();
-        fetchFoods(false);
       });
     });
 
@@ -233,11 +263,20 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
     };
     grid.innerHTML = items
       .map(
-        (f) => `
+        (f) => {
+          const resolvedImg = resolveFoodImage(f.imageUrl, f.name, { isPackaged: Boolean(f.packaged), category: f.category });
+          const isUnavailable = isFallbackImage(resolvedImg);
+          const imgSourceText = isUnavailable
+            ? 'Image unavailable'
+            : f.imageUrl && f.imageUrl.startsWith('https://')
+              ? 'External verified photo'
+              : 'Reference photo';
+          return `
       <article class="explore-card tilt-card group rounded-xl glass-panel overflow-hidden shadow-ambient flex flex-col">
-        <div class="relative aspect-[4/3] overflow-hidden bg-light-surface-container dark:bg-dark-surface-container">
+        <div class="relative ${isUnavailable ? 'h-32' : 'aspect-[4/3]'} overflow-hidden bg-light-surface-container dark:bg-dark-surface-container">
           ${foodImageWithFallback(f.imageUrl, f.name, 'w-full h-full object-cover group-hover:scale-105', false, { isPackaged: Boolean(f.packaged), category: f.category })}
           <div class="absolute top-2.5 right-2.5">${sourceBadge(f.dataSource)}</div>
+          <span class="absolute bottom-2 left-2.5 px-2 py-0.5 rounded-full bg-black/55 text-white text-[10px] font-medium backdrop-blur-sm">${imgSourceText}</span>
         </div>
         <div class="p-4 flex-1 flex flex-col justify-between gap-3">
           <div class="space-y-1">
@@ -253,7 +292,8 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
             View Analysis
           </button>
         </div>
-      </article>`
+      </article>`;
+        }
       )
       .join('');
 
@@ -261,6 +301,7 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
     initCardTilt('.tilt-card', grid);
     grid.querySelectorAll('[data-analyze-food]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        if (searchQuery.trim().length >= 2) saveRecentSearch(searchQuery.trim());
         const profile = getActiveProfile();
         try {
           const analysis = await api.analyzeFood({

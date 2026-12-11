@@ -179,3 +179,32 @@ test('Full E2E: Register -> Onboarding -> Home 3D Hydration -> Explore -> Analys
     expect(axe.violations).toEqual([]);
   }
 });
+
+test('Semantic image resolver & Explore URL sync / recent search hygiene', async ({ page }) => {
+  await page.goto('/#explore?q=parotta');
+  const resolverCheck = await page.evaluate(async () => {
+    const mod = await import('/src/utils/imageResolver.js');
+    return {
+      vegRice: mod.resolveFoodImage('', 'Vegetable rice'),
+      babyFood: mod.resolveFoodImage('', 'Babyfood, dinner, vegetables and rice'),
+      cookedRice: mod.resolveFoodImage('', 'Cooked rice'),
+    };
+  });
+  expect(resolverCheck.vegRice).toBe('/images/fallbacks/food-placeholder.svg');
+  expect(resolverCheck.babyFood).toBe('/images/fallbacks/packaged-placeholder.svg');
+  expect(resolverCheck.cookedRice).toBe('/images/foods/rice.jpg');
+
+  await page.fill('#explore-search', 'veg');
+  await page.waitForTimeout(350);
+  const recentAfterTyping = await page.evaluate(() => JSON.parse(localStorage.getItem('nfa_recent_searches') || '[]'));
+  expect(recentAfterTyping).not.toContain('veg');
+
+  await page.fill('#explore-search', 'vegetable rice');
+  await page.press('#explore-search', 'Enter');
+  await page.waitForTimeout(1200);
+  expect(page.url()).toContain('vegetable+rice');
+  const recentAfterSubmit = await page.evaluate(() => JSON.parse(localStorage.getItem('nfa_recent_searches') || '[]'));
+  expect(recentAfterSubmit[0]).toBe('vegetable rice');
+  const cardText = await page.locator('#explore-grid').innerText();
+  expect(cardText.toLowerCase()).not.toContain('babyfood');
+});

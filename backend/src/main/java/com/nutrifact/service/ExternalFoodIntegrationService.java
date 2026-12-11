@@ -221,17 +221,25 @@ public class ExternalFoodIntegrationService {
             if (res.statusCode() != 200) return List.of();
 
             JsonNode foods = mapper.readTree(res.body()).path("foods");
+            String qLower = query.toLowerCase().trim();
+            boolean wantsBabyFood = qLower.contains("baby") || qLower.contains("infant") || qLower.contains("toddler");
             List<FoodItem> out = new ArrayList<>();
             Set<String> seenKeys = new HashSet<>();
 
             for (JsonNode f : foods) {
-                FoodItem item = new FoodItem();
                 String desc = f.path("description").asText("Food").trim();
                 String brand = f.hasNonNull("brandOwner") ? f.path("brandOwner").asText().trim() : null;
                 String dataType = f.path("dataType").asText("");
                 boolean isBranded = "Branded".equalsIgnoreCase(dataType) || (brand != null && !brand.isBlank());
                 String rawCategory = f.path("foodCategory").asText("Natural Food");
+                String lowerDescCheck = desc.toLowerCase();
+                String lowerCatCheck = rawCategory.toLowerCase();
+                if (!wantsBabyFood && (lowerDescCheck.contains("babyfood") || lowerDescCheck.contains("baby food")
+                        || lowerDescCheck.contains("infant") || lowerCatCheck.contains("baby food"))) {
+                    continue;
+                }
 
+                FoodItem item = new FoodItem();
                 item.setName(desc);
                 item.setBrand(brand);
                 item.setPackaged(isBranded);
@@ -278,13 +286,12 @@ public class ExternalFoodIntegrationService {
             }
 
             // Rank by relevance: non-branded generic foods first for generic queries, exact/prefix matches, and 0-kcal water priority
-            String qLower = query.toLowerCase().trim();
             String[] qTokens = Arrays.stream(qLower.split("[^a-z0-9]+"))
                     .filter(t -> t.length() >= 2).toArray(String[]::new);
             out.sort((a, b) -> Integer.compare(rankCandidate(b, qLower, qTokens), rankCandidate(a, qLower, qTokens)));
 
-            // Enrich top 5 items with verified dynamic images (OFF for packaged, Wikipedia for natural/cooked)
-            List<FoodItem> top = out.stream().limit(5).toList();
+            // Enrich top 6 items with verified dynamic images (OFF for packaged, Wikipedia for natural/cooked)
+            List<FoodItem> top = out.stream().limit(6).toList();
             for (FoodItem item : top) {
                 if (item.getImageUrl() == null) {
                     if (item.isPackaged()) {
@@ -303,14 +310,26 @@ public class ExternalFoodIntegrationService {
     private int rankCandidate(FoodItem item, String qLower, String[] qTokens) {
         String lower = item.getName().toLowerCase();
         int score = 0;
+        int matchedTokens = 0;
         for (String t : qTokens) {
-            if (lower.contains(t)) score += 12;
+            if (lower.contains(t)) {
+                score += 14;
+                matchedTokens++;
+            }
         }
-        if (lower.equals(qLower)) score += 30;
-        else if (qTokens.length > 0 && lower.startsWith(qTokens[0])) score += 8;
+        if (qTokens.length > 1 && matchedTokens == qTokens.length) score += 28;
+        if (lower.equals(qLower)) score += 45;
+        else if (lower.contains(qLower)) score += 32;
+        else if (qTokens.length > 0 && lower.startsWith(qTokens[0])) score += 10;
 
         // Prioritize generic/unbranded foods over branded packaged items for generic queries
         if (!item.isPackaged()) score += 18;
+
+        // Respect preparation cues (e.g. cooked vs raw)
+        if (qLower.contains("cooked")) {
+            if (lower.contains("cooked")) score += 22;
+            if (lower.contains("raw") || lower.contains("dry")) score -= 18;
+        }
 
         // For water queries, prioritize 0-kcal plain water above caloric/flavored/tonic water
         if (qLower.contains("water")) {
@@ -321,11 +340,36 @@ public class ExternalFoodIntegrationService {
         return score;
     }
 
+    private static final Pattern NON_FOOD_THUMB_PATTERN = Pattern.compile(
+            "(?i)(person|people|portrait|man|woman|child|baby|vehicle|car|truck|bus|train|airplane|tractor|farmer|harvest|paddy|field|plant|seedling|stalk|hybrid_rice|logo|flag|map|diagram|chart|icon|drawing|illustration)"
+    );
+    private static final Pattern FOOD_CONTEXT_PATTERN = Pattern.compile(
+            "(?i)(food|dish|cuisine|meal|rice|fruit|vegetable|beverage|drink|dairy|bread|grain|porridge|curry|snack|culinary|cooked|edible|nutrition|soup|salad|dessert|sauce|yogurt|milk|meat|fish|egg|legume|nut|seed)"
+    );
+
     public Optional<String> findDynamicNaturalFoodImage(String foodName) {
         if (foodName == null || foodName.isBlank()) return Optional.empty();
-        // Clean USDA comma qualifiers like "Biryani with vegetables, homemade" -> "Biryani with vegetables" or "Biryani"
-        String primary = foodName.split(",")[0].trim();
-        String cacheKey = "wiki|" + primary.toLowerCase();
+        String lowerName = foodName.toLowerCase();
+        // Do not fetch generic Wikipedia thumbnails for baby food or raw-vs-cooked ambiguous names
+        if (lowerName.contains("babyfood") || lowerName.contains("baby food") || lowerName.contains("infant")) {
+            return Optional.empty();
+        }
+
+        // Preserve preparation/variant when building Wikipedia lookup title
+        String[] parts = foodName.split(",");
+        String primary = parts[0].trim();
+        if ("rice".equalsIgnoreCase(primary) && parts.length > 1) {
+            boolean hasMixedDish = lowerName.contains("vegetable") || lowerName.contains("gravy") || lowerName.contains("milk") || lowerName.contains("curry");
+            if (!hasMixedDish && lowerName.contains("cooked")) {
+                primary = "Cooked rice";
+            } else {
+                return Optional.empty();
+            }
+        } else if (lowerName.contains("cooked") && !primary.toLowerCase().contains("cooked")) {
+            primary = "Cooked " + primary.toLowerCase();
+        }
+
+        String cacheKey = "v2|wiki|" + primary.toLowerCase();
         if (imageCache.containsKey(cacheKey)) {
             String cached = imageCache.get(cacheKey);
             return cached.isEmpty() ? Optional.empty() : Optional.of(cached);
@@ -342,7 +386,13 @@ public class ExternalFoodIntegrationService {
                 JsonNode root = mapper.readTree(res.body());
                 String type = root.path("type").asText("");
                 String thumb = root.path("thumbnail").path("source").asText("");
-                if (!"disambiguation".equals(type) && thumb.startsWith("https://")) {
+                String context = (root.path("title").asText("") + " "
+                        + root.path("description").asText("") + " "
+                        + root.path("extract").asText("")).toLowerCase();
+                boolean validFoodPage = !"disambiguation".equals(type)
+                        && FOOD_CONTEXT_PATTERN.matcher(context).find()
+                        && !NON_FOOD_THUMB_PATTERN.matcher(thumb).find();
+                if (validFoodPage && thumb.startsWith("https://")) {
                     imageCache.put(cacheKey, thumb);
                     return Optional.of(thumb);
                 }

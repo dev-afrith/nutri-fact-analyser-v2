@@ -26,7 +26,7 @@ const LOCAL_FOOD_MAP = [
   { keywords: ['spinach', 'palak'], path: '/images/foods/spinach.jpg' },
   { keywords: ['cucumber'], path: '/images/foods/cucumber.jpg' },
   { keywords: ['broccoli'], path: '/images/foods/broccoli.jpg' },
-  { keywords: ['rice'], path: '/images/foods/rice.jpg' },
+  { keywords: ['plain rice', 'white rice', 'steamed rice', 'cooked rice', 'brown rice', 'basmati rice', 'rice'], path: '/images/foods/rice.jpg', exactOnlyForLast: true },
   { keywords: ['oats', 'oatmeal'], path: '/images/foods/oats.jpg' },
   { keywords: ['quinoa'], path: '/images/foods/quinoa.jpg' },
   { keywords: ['curd', 'yogurt', 'dahi'], path: '/images/foods/curd.jpg' },
@@ -36,10 +36,17 @@ const LOCAL_FOOD_MAP = [
 ];
 
 const PROCESSED_OR_PACKAGED_REGEX =
-  /\b(juice|soda|cola|coca|fanta|sprite|pepsi|lemonade|drink|beverage|chips|chocolate|milkshake|ice\s*cream|biscuit|cookie|candy|bar|syrup|jam|spread|sauce|cracker|cake|pastry|noodles|cereal|branded|nutella|butter|snack|(?:strawberry|chocolate|banana|mango|almond|soy|oat|flavoured)\s+milk)\b/i;
+  /\b(juice|soda|cola|coca|fanta|sprite|pepsi|lemonade|drink|beverage|chips|chocolate|milkshake|ice\s*cream|biscuit|cookie|candy|bar|syrup|jam|spread|sauce|cracker|cake|pastry|noodles|cereal|branded|nutella|butter|snack|babyfood|baby\s*food|infant|toddler|formula|(?:strawberry|chocolate|banana|mango|almond|soy|oat|flavoured)\s+milk)\b/i;
+
+const COMPOUND_RICE_DISH_REGEX =
+  /\b(vegetable\s+rice|veg\s+rice|fried\s+rice|curd\s+rice|lemon\s+rice|tomato\s+rice|tamarind\s+rice|coconut\s+rice|pulao|pilaf|jeera\s+rice|ghee\s+rice|sambar\s+rice|khichdi|pongal)\b/i;
 
 export const NEUTRAL_FALLBACK = '/images/fallbacks/food-placeholder.svg';
 export const PACKAGED_FALLBACK = '/images/fallbacks/packaged-placeholder.svg';
+
+export function isFallbackImage(url) {
+  return !url || url === NEUTRAL_FALLBACK || url === PACKAGED_FALLBACK;
+}
 
 /**
  * Centralized category-aware image resolution:
@@ -75,9 +82,17 @@ export function resolveFoodImage(apiOrUserUrl, foodName = '', options = {}) {
 
   const lower = name.toLowerCase();
   if (lower) {
-    const match = LOCAL_FOOD_MAP.find((entry) =>
-      entry.keywords.some((kw) => new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(lower))
-    );
+    // Never substitute plain white rice for compound rice dishes like vegetable rice or fried rice
+    const isCompoundRice = COMPOUND_RICE_DISH_REGEX.test(lower);
+    const match = LOCAL_FOOD_MAP.find((entry) => {
+      if (isCompoundRice && entry.path === '/images/foods/rice.jpg') return false;
+      return entry.keywords.some((kw) => {
+        if (entry.exactOnlyForLast && kw === 'rice') {
+          return /^(?:plain\s+|white\s+|steamed\s+|cooked\s+|brown\s+|basmati\s+)?rice(?:\s*,.*)?$/i.test(lower.trim());
+        }
+        return new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(lower);
+      });
+    });
     if (match) return match.path;
   }
 
