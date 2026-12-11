@@ -69,6 +69,19 @@ export function renderLoginPage(root, navigate) {
           </form>
 
           ${
+            mode !== 'forgot'
+              ? `<div class="space-y-3">
+                  <div class="relative flex items-center justify-center">
+                    <span class="border-t border-light-outline-variant dark:border-dark-outline-variant w-full"></span>
+                    <span class="px-3 text-body-sm text-light-outline bg-light-surface-container-lowest dark:bg-dark-surface-container-low">or</span>
+                    <span class="border-t border-light-outline-variant dark:border-dark-outline-variant w-full"></span>
+                  </div>
+                  <div id="google-signin-container" class="flex justify-center min-h-[44px]"></div>
+                </div>`
+              : ''
+          }
+
+          ${
             mode === 'login'
               ? `<div class="flex items-center justify-between text-body-sm">
                   <button type="button" data-switch="forgot" class="text-light-secondary dark:text-dark-secondary hover:underline">Forgot password?</button>
@@ -88,6 +101,10 @@ export function renderLoginPage(root, navigate) {
         render();
       });
     });
+
+    if (mode !== 'forgot') {
+      initGoogleSignIn(root.querySelector('#google-signin-container'), navigate);
+    }
 
     root.querySelector('#auth-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -139,4 +156,54 @@ export function renderLoginPage(root, navigate) {
 
   render();
   return () => {};
+}
+
+async function initGoogleSignIn(container, navigate) {
+  if (!container) return;
+  try {
+    const cfg = await api.googleConfig();
+    if (!cfg?.configured || !cfg.clientId) return;
+
+    if (!window.google?.accounts?.id) {
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://accounts.google.com/gsi/client';
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    window.google.accounts.id.initialize({
+      client_id: cfg.clientId,
+      callback: async (response) => {
+        try {
+          const res = await api.googleLogin(response.credential);
+          setState({
+            token: res.token,
+            user: res.user,
+            profiles: res.profiles || [],
+            activeProfileId: res.profiles?.[0]?.id || null,
+          });
+          showToast('Signed in with Google!', 'success');
+          if (!res.profiles?.length || !res.profiles[0].onboardingCompleted) {
+            navigate('onboarding');
+          } else {
+            navigate('home');
+          }
+        } catch (err) {
+          showToast(err.message || 'Google sign-in failed.', 'error');
+        }
+      },
+    });
+    window.google.accounts.id.renderButton(container, {
+      theme: 'outline',
+      size: 'large',
+      shape: 'pill',
+      width: 320,
+    });
+  } catch {
+    // Google Sign-In unavailable or offline
+  }
 }

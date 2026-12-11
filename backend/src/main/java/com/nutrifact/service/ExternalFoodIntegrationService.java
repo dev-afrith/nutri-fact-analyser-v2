@@ -33,7 +33,7 @@ public class ExternalFoodIntegrationService {
     @Value("${app.gemini.api-key:}")
     private String geminiApiKey;
 
-    @Value("${app.gemini.model:gemini-2.5-flash}")
+    @Value("${app.gemini.model:gemini-3.5-flash-lite}")
     private String geminiModel;
 
     @Value("${app.usda.api-key:DEMO_KEY}")
@@ -70,8 +70,15 @@ public class ExternalFoodIntegrationService {
                     .build();
 
             HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+            if (res.statusCode() == 503) {
+                Thread.sleep(700);
+                res = http.send(req, HttpResponse.BodyHandlers.ofString());
+            }
             if (res.statusCode() == 429) {
                 throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Gemini free-tier quota reached. Please try Manual Search or try again later.");
+            }
+            if (res.statusCode() == 503) {
+                throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Gemini AI is temporarily experiencing high demand. Please retry or use Manual Search / Barcode / OCR.");
             }
             if (res.statusCode() >= 400) {
                 throw new ApiException(HttpStatus.BAD_GATEWAY, "AI food recognition failed (status " + res.statusCode() + ").");
@@ -116,7 +123,10 @@ public class ExternalFoodIntegrationService {
                 }
             }
 
-            HttpRequest req = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10)).GET().build();
+            HttpRequest req = HttpRequest.newBuilder(uri)
+                    .timeout(Duration.ofSeconds(10))
+                    .header("User-Agent", "NutriFactAnalyser/1.0")
+                    .GET().build();
             HttpResponse<InputStream> res = http.send(req, HttpResponse.BodyHandlers.ofInputStream());
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Could not download image from URL (HTTP " + res.statusCode() + ").");

@@ -31,6 +31,8 @@ app:
     expiration-ms: 604800000
   gemini:
     api-key: ${GEMINI_API_KEY:}
-    model: ${GEMINI_MODEL:gemini-2.5-flash}
+    model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
   usda:
     api-key: ${USDA_API_KEY:DEMO_KEY}
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
