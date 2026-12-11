@@ -1,3 +1,5 @@
+import { API_ORIGIN } from '../services/api.js';
+
 const LOCAL_FOOD_MAP = [
   { keywords: ['masala dosa', 'dosa'], path: '/images/foods/masala-dosa.jpg' },
   { keywords: ['idli', 'ragi idli'], path: '/images/foods/idli.jpg' },
@@ -59,11 +61,13 @@ export function isFallbackImage(url) {
 export function resolveFoodImage(apiOrUserUrl, foodName = '', options = {}) {
   if (apiOrUserUrl && typeof apiOrUserUrl === 'string') {
     const trimmed = apiOrUserUrl.trim();
+    if (trimmed.startsWith('/api/scan-images/')) {
+      return API_ORIGIN ? `${API_ORIGIN}${trimmed}` : trimmed;
+    }
     if (
       trimmed.startsWith('blob:') ||
       trimmed.startsWith('data:image/') ||
       trimmed.startsWith('/images/') ||
-      trimmed.startsWith('/api/scan-images/') ||
       trimmed.startsWith('https://')
     ) {
       return trimmed;

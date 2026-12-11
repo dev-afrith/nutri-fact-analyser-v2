@@ -275,9 +275,17 @@ export function renderLoginPage(root, navigate) {
 
 async function initGoogleSignIn(container, navigate) {
   if (!container) return;
+  container.innerHTML = `<span class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading Google Sign-In...</span>`;
   try {
-    const cfg = await api.googleConfig();
-    if (!cfg?.configured || !cfg.clientId) return;
+    let clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+    if (!clientId) {
+      const cfg = await api.googleConfig();
+      if (cfg?.configured && cfg.clientId) clientId = cfg.clientId;
+    }
+    if (!clientId) {
+      container.innerHTML = `<span class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Google Sign-In is not configured on this server.</span>`;
+      return;
+    }
 
     if (!window.google?.accounts?.id) {
       await new Promise((resolve, reject) => {
@@ -290,8 +298,9 @@ async function initGoogleSignIn(container, navigate) {
       });
     }
 
+    container.innerHTML = '';
     window.google.accounts.id.initialize({
-      client_id: cfg.clientId,
+      client_id: clientId,
       callback: async (response) => {
         try {
           const res = await api.googleLogin(response.credential);
@@ -319,6 +328,6 @@ async function initGoogleSignIn(container, navigate) {
       width: 320,
     });
   } catch {
-    // Google Sign-In unavailable or offline
+    container.innerHTML = `<span class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Google Sign-In unavailable right now.</span>`;
   }
 }

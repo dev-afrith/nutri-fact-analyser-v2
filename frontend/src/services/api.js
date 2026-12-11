@@ -1,6 +1,10 @@
 import { getState, clearSession } from '../state/store.js';
 
-const API_BASE = '/api';
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
+export const API_BASE = RAW_API_BASE;
+export const API_ORIGIN = RAW_API_BASE.startsWith('http')
+  ? (RAW_API_BASE.endsWith('/api') ? RAW_API_BASE.slice(0, -4) : new URL(RAW_API_BASE).origin)
+  : '';
 
 export class ApiError extends Error {
   constructor(message, status, data = null) {
