@@ -1,0 +1,389 @@
+import { renderAppShell, bindShellEvents } from '../layouts/AppShell.js';
+import { icon } from '../utils/icons.js';
+import { getActiveProfile, getState, setState } from '../state/store.js';
+import { api } from '../services/api.js';
+import { mountHydrationBottle } from '../three/hydrationBottle.js';
+import { animateStaggerCards } from '../animations/motion.js';
+import { suitabilityBadge, sourceBadge, foodImageWithFallback, emptyState, skeletonCard } from '../components/ui.js';
+import { showToast } from '../components/feedback.js';
+import { announce, escapeHtml, formatNumber } from '../utils/a11y.js';
+
+const DAILY_TIPS = [
+  'Pair iron-rich plant foods like spinach or lentils with vitamin C (lemon, amla) to support absorption.',
+  'Checking serving weight in grams helps compare packaged snacks more accurately than per-pack labels.',
+  'Whole fruits like guava and papaya provide fibre that slows natural sugar absorption.',
+  'Traditional fermented South Indian foods like idli offer gentle digestibility when balanced with sambar.',
+];
+
+export function renderHomePage(root, navigate) {
+  let bottleCtrl = { updateLevel: () => {}, destroy: () => {} };
+  const profile = getActiveProfile();
+  const state = getState();
+  const todayLocal = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local timezone
+
+  const hydration = state.hydration;
+  const targetMl = profile?.dailyWaterTargetMl || hydration.targetMl || 2500;
+  const consumedMl = hydration.consumedMl || 0;
+  const remainingMl = Math.max(0, targetMl - consumedMl);
+  const pct = Math.min(100, Math.round((consumedMl / targetMl) * 100));
+
+  const greetingHour = new Date().getHours();
+  const greeting = greetingHour < 12 ? 'Good morning' : greetingHour < 17 ? 'Good afternoon' : 'Good evening';
+  const tip = DAILY_TIPS[new Date().getDate() % DAILY_TIPS.length];
+
+  const rightSidebarHtml = `
+    <!-- 3D Hydration Tracker Card -->
+    <section aria-labelledby="hydration-heading" class="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 p-5 shadow-ambient space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 id="hydration-heading" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">Daily Hydration</h2>
+          <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Target: <span class="font-mono tabular-nums">${formatNumber(targetMl)} ml</span></p>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container text-label-md font-mono tabular-nums" id="hydration-pct-badge">${pct}%</span>
+      </div>
+
+      <div id="hydration-bottle-3d" class="w-full h-48 flex items-center justify-center"></div>
+
+      <div role="progressbar" aria-valuemin="0" aria-valuemax="${targetMl}" aria-valuenow="${consumedMl}" aria-label="Daily water intake" class="w-full h-2.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+        <div id="hydration-progress-bar" class="h-full rounded-full bg-light-secondary dark:bg-dark-secondary transition-all duration-nutrient-fill" style="width: ${pct}%"></div>
+      </div>
+
+      <div class="flex items-center justify-between text-body-sm tabular-nums">
+        <span>Consumed: <strong id="hydration-consumed" class="font-mono">${formatNumber(consumedMl)} ml</strong></span>
+        <span>Remaining: <strong id="hydration-remaining" class="font-mono">${formatNumber(remainingMl)} ml</strong></span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" data-water="250" class="min-h-[44px] rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container text-label-md font-semibold hover:opacity-90">+250 ml</button>
+        <button type="button" data-water="500" class="min-h-[44px] rounded-full bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary text-label-md font-semibold hover:opacity-90">+500 ml</button>
+        <button type="button" id="water-undo-btn" class="min-h-[44px] rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-label-md inline-flex items-center justify-center gap-1 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+          ${icon('undo', 'w-3.5 h-3.5')} Undo
+        </button>
+      </div>
+
+      <form id="custom-water-form" class="flex gap-2">
+        <input id="custom-water-input" type="number" min="10" max="2000" step="10" placeholder="Custom ml" aria-label="Custom water amount in millilitres" class="flex-1 min-h-[44px] rounded-full border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-body-sm font-mono tabular-nums px-4" />
+        <button type="submit" class="min-h-[44px] px-4 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-semibold">Add</button>
+      </form>
+    </section>
+
+    <!-- BMI & Targets Card -->
+    <section aria-labelledby="targets-heading" class="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 p-5 shadow-ambient space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="targets-heading" class="font-headline text-headline-sm">Daily Targets</h2>
+        <a href="#profile" class="text-label-md text-light-primary dark:text-dark-primary hover:underline">Edit Profile</a>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="p-3 rounded-md bg-calories-container dark:bg-orange-950/40">
+          <p class="text-label-sm text-on-calories-container dark:text-orange-200">Est. Calories</p>
+          <p class="font-headline text-headline-sm font-mono tabular-nums text-calories dark:text-orange-300">${formatNumber(profile?.dailyCalorieTarget)} kcal</p>
+        </div>
+        <div class="p-3 rounded-md bg-light-primary-container dark:bg-dark-primary-container/60">
+          <p class="text-label-sm text-light-on-primary-container dark:text-dark-on-primary-container">BMI</p>
+          <p class="font-headline text-headline-sm font-mono tabular-nums text-light-primary dark:text-dark-primary">${formatNumber(profile?.bmi, 1)}</p>
+        </div>
+        <div class="p-3 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container">
+          <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Protein</p>
+          <p class="font-mono text-title-md tabular-nums">${formatNumber(profile?.proteinTargetG)} g</p>
+        </div>
+        <div class="p-3 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container">
+          <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Fibre</p>
+          <p class="font-mono text-title-md tabular-nums">${formatNumber(profile?.fibreTargetG)} g</p>
+        </div>
+      </div>
+
+      ${
+        profile?.conditions?.length || profile?.allergies?.length
+          ? `<div class="pt-2 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 space-y-2">
+              <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Active Health Filters</p>
+              <div class="flex flex-wrap gap-1.5">
+                ${(profile.conditions || []).map((c) => `<span class="px-2.5 py-0.5 rounded-full bg-moderation-container text-on-moderation-container text-label-sm">${escapeHtml(c)}</span>`).join('')}
+                ${(profile.allergies || []).map((a) => `<span class="px-2.5 py-0.5 rounded-full bg-concern-container text-on-concern-container text-label-sm">${escapeHtml(a)} allergy</span>`).join('')}
+              </div>
+            </div>`
+          : ''
+      }
+    </section>
+  `;
+
+  const contentHtml = `
+    <div class="space-y-6">
+      <!-- Greeting & Quick Search -->
+      <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+            ${greeting}, ${escapeHtml(profile?.fullName?.split(' ')[0] || 'there')}
+          </h1>
+          <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Scan foods to inspect nutrition, check allergy safety, and discover personalized swaps.
+          </p>
+        </div>
+        <a href="#scanner" class="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg shadow-ambient hover:opacity-95 shrink-0">
+          ${icon('camera', 'w-5 h-5')}
+          <span>Scan Food</span>
+        </a>
+      </section>
+
+      <!-- Search Bar -->
+      <form id="home-search-form" class="relative">
+        <label for="home-search-input" class="sr-only">Search foods, meals, or packaged products</label>
+        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-light-outline dark:text-dark-outline">
+          ${icon('search', 'w-5 h-5')}
+        </span>
+        <input id="home-search-input" type="search" placeholder="Search banana, idli, masala dosa, or packaged snacks..." class="w-full min-h-[48px] pl-12 pr-28 rounded-full border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-ambient text-body-md" />
+        <button type="submit" class="absolute right-2 top-1/2 -translate-y-1/2 min-h-[36px] px-4 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container text-label-md font-semibold">Search</button>
+      </form>
+
+      <!-- Daily Nutrition Tip -->
+      <aside class="rounded-lg bg-light-tertiary-container/60 dark:bg-dark-tertiary-container/30 border border-light-tertiary/20 dark:border-dark-tertiary/20 p-4 flex items-start gap-3">
+        <div class="w-9 h-9 rounded-md bg-light-tertiary dark:bg-dark-tertiary text-light-on-tertiary dark:text-dark-on-tertiary flex items-center justify-center shrink-0">
+          ${icon('sparkles', 'w-5 h-5')}
+        </div>
+        <div>
+          <p class="text-label-md text-light-on-tertiary-container dark:text-dark-on-tertiary-container">Daily Nutrition Tip</p>
+          <p class="text-body-md text-light-on-surface dark:text-dark-on-surface">${escapeHtml(tip)}</p>
+        </div>
+      </aside>
+
+      <!-- Recently Scanned Foods (Instagram-style Private Feed) -->
+      <section aria-labelledby="recent-feed-heading" class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 id="recent-feed-heading" class="font-headline text-headline-md">Recently Scanned Foods</h2>
+          <a href="#history" class="text-label-lg text-light-primary dark:text-dark-primary hover:underline">View All</a>
+        </div>
+        <div id="home-feed-list" class="space-y-5">
+          ${skeletonCard(2)}
+        </div>
+      </section>
+    </div>
+  `;
+
+  root.innerHTML = renderAppShell({ activeRoute: 'home', contentHtml, rightSidebarHtml });
+  bindShellEvents(root, () => renderHomePage(root, navigate));
+
+  // Search redirect
+  root.querySelector('#home-search-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = root.querySelector('#home-search-input').value.trim();
+    navigate(q ? `explore?q=${encodeURIComponent(q)}` : 'explore');
+  });
+
+  // Mount 3D Hydration Bottle
+  mountHydrationBottle(root.querySelector('#hydration-bottle-3d'), consumedMl / targetMl).then((ctrl) => {
+    bottleCtrl = ctrl;
+  });
+
+  // Load real hydration & recent scans from backend
+  async function loadDashboardData() {
+    if (!profile) {
+      root.querySelector('#home-feed-list').innerHTML = emptyState({
+        iconName: 'profile',
+        title: 'Complete your health profile',
+        description: 'Set up your profile to unlock personalized suitability checks and hydration targets.',
+        actionLabel: 'Complete Onboarding',
+        actionHref: 'onboarding',
+      });
+      return;
+    }
+
+    try {
+      const [hydroRes, histRes] = await Promise.all([
+        api.getHydration(profile.id, todayLocal),
+        api.getHistory(profile.id, { size: 5 }),
+      ]);
+
+      const newHydration = {
+        consumedMl: hydroRes.consumedMl || 0,
+        targetMl: hydroRes.targetMl || targetMl,
+        entries: hydroRes.entries || [],
+        lastUpdatedDate: todayLocal,
+      };
+      setState({ hydration: newHydration, recentScans: histRes.items || [] });
+      updateHydrationUI(newHydration);
+      renderFeed(histRes.items || []);
+    } catch {
+      renderFeed(state.recentScans || []);
+    }
+  }
+
+  function updateHydrationUI(h) {
+    const t = h.targetMl || targetMl;
+    const c = h.consumedMl || 0;
+    const rem = Math.max(0, t - c);
+    const p = Math.min(100, Math.round((c / t) * 100));
+
+    const pctEl = root.querySelector('#hydration-pct-badge');
+    const barEl = root.querySelector('#hydration-progress-bar');
+    const conEl = root.querySelector('#hydration-consumed');
+    const remEl = root.querySelector('#hydration-remaining');
+    if (pctEl) pctEl.textContent = `${p}%`;
+    if (barEl) barEl.style.width = `${p}%`;
+    if (conEl) conEl.textContent = `${formatNumber(c)} ml`;
+    if (remEl) remEl.textContent = `${formatNumber(rem)} ml`;
+
+    bottleCtrl.updateLevel(c / t);
+  }
+
+  function renderFeed(items) {
+    const feedEl = root.querySelector('#home-feed-list');
+    if (!feedEl) return;
+
+    if (!items.length) {
+      feedEl.innerHTML = emptyState({
+        iconName: 'camera',
+        title: 'No foods scanned yet',
+        description: 'Scan your first fruit, cooked meal, or packaged product to see personalized nutritional insights here.',
+        actionLabel: 'Scan Your First Food',
+        actionHref: 'scanner',
+      });
+      return;
+    }
+
+    feedEl.innerHTML = items
+      .map(
+        (item) => `
+      <article class="home-feed-card rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 overflow-hidden shadow-ambient">
+        <div class="relative aspect-[16/10] bg-light-surface-container dark:bg-dark-surface-container">
+          ${foodImageWithFallback(item.imageUrl, item.foodName, 'w-full h-full object-cover')}
+          <div class="absolute top-3 left-3">${suitabilityBadge(item.suitabilityStatus)}</div>
+          <div class="absolute top-3 right-3">${sourceBadge(item.dataSource)}</div>
+        </div>
+        <div class="p-5 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">${escapeHtml(item.foodName)}</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                ${escapeHtml(item.servingDescription || `${item.servingGrams || 100} g`)} · ${new Date(item.scannedAt).toLocaleDateString()}
+              </p>
+            </div>
+            <div class="text-right font-mono tabular-nums">
+              <span class="text-title-md font-bold text-calories">${formatNumber(item.caloriesKcal)}</span>
+              <span class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"> kcal</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+            <div class="p-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container">
+              <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Protein</p>
+              <p class="font-mono text-label-lg tabular-nums">${formatNumber(item.proteinG, 1)}g</p>
+            </div>
+            <div class="p-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container">
+              <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Carbs</p>
+              <p class="font-mono text-label-lg tabular-nums">${formatNumber(item.carbsG, 1)}g</p>
+            </div>
+            <div class="p-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container">
+              <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Fat</p>
+              <p class="font-mono text-label-lg tabular-nums">${formatNumber(item.fatG, 1)}g</p>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+            <div class="flex items-center gap-2">
+              <button type="button" data-fav-id="${item.id}" class="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container ${item.favourite ? 'text-concern' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}" aria-label="Toggle favourite">
+                ${icon('heart', 'w-5 h-5')}
+              </button>
+            </div>
+            <button type="button" data-view-scan="${item.id}" class="min-h-[44px] px-5 py-2 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container text-label-lg font-semibold inline-flex items-center gap-1.5">
+              <span>View Analysis</span>
+              ${icon('chevron-right', 'w-4 h-4')}
+            </button>
+          </div>
+        </div>
+      </article>`
+      )
+      .join('');
+
+    animateStaggerCards('.home-feed-card', feedEl);
+
+    feedEl.querySelectorAll('[data-view-scan]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const scanId = btn.dataset.viewScan;
+        try {
+          const detail = await api.getScanById(scanId, profile.id);
+          setState({ currentAnalysis: detail });
+          navigate('analysis');
+        } catch (err) {
+          showToast(err.message || 'Could not load scan.', 'error');
+        }
+      });
+    });
+
+    feedEl.querySelectorAll('[data-fav-id]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const scanId = Number(btn.dataset.favId);
+        try {
+          const res = await api.toggleFavourite(profile.id, { scanId });
+          btn.classList.toggle('text-concern', Boolean(res.favourite));
+          showToast(res.favourite ? 'Added to favourites' : 'Removed from favourites', 'info');
+        } catch (err) {
+          showToast(err.message || 'Could not update favourite.', 'error');
+        }
+      });
+    });
+  }
+
+  // Hydration Actions
+  async function logWater(amountMl) {
+    if (!profile) return;
+    try {
+      const res = await api.addHydration({ profileId: profile.id, amountMl, localDate: todayLocal });
+      const updated = {
+        consumedMl: res.consumedMl,
+        targetMl: res.targetMl,
+        entries: res.entries || [],
+        lastUpdatedDate: todayLocal,
+      };
+      setState({ hydration: updated });
+      updateHydrationUI(updated);
+      announce(`Added ${amountMl} millilitres of water. Total today ${res.consumedMl} millilitres.`);
+      showToast(`Added ${amountMl} ml water`, 'success');
+    } catch (err) {
+      showToast(err.message || 'Failed to log water.', 'error');
+    }
+  }
+
+  root.querySelectorAll('[data-water]').forEach((btn) => {
+    btn.addEventListener('click', () => logWater(Number(btn.dataset.water)));
+  });
+
+  root.querySelector('#custom-water-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = root.querySelector('#custom-water-input');
+    const val = Number(input.value);
+    if (val >= 10 && val <= 2000) {
+      logWater(val);
+      input.value = '';
+    } else {
+      showToast('Enter a water amount between 10 ml and 2000 ml.', 'warning');
+    }
+  });
+
+  root.querySelector('#water-undo-btn')?.addEventListener('click', async () => {
+    const entries = getState().hydration.entries || [];
+    if (!entries.length || !profile) {
+      showToast('No recent water entry to undo.', 'info');
+      return;
+    }
+    const last = entries[0];
+    try {
+      const res = await api.undoHydration(last.id, profile.id);
+      const updated = {
+        consumedMl: res.consumedMl,
+        targetMl: res.targetMl,
+        entries: res.entries || [],
+        lastUpdatedDate: todayLocal,
+      };
+      setState({ hydration: updated });
+      updateHydrationUI(updated);
+      showToast('Last water entry undone.', 'info');
+    } catch (err) {
+      showToast(err.message || 'Could not undo entry.', 'error');
+    }
+  });
+
+  loadDashboardData();
+
+  return () => {
+    bottleCtrl.destroy();
+  };
+}

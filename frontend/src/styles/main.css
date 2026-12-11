@@ -1,0 +1,120 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bp-primary: #006948;
+    --bp-secondary: #006398;
+    --bp-tertiary: #712AE2;
+    --bp-calories: #C2410C;
+    --bp-concern: #BE123C;
+    --bp-moderation: #B45309;
+    --bp-alternatives: #0F766E;
+    --bp-surface: #FBF9F6;
+    --bp-surface-card: #FFFFFF;
+    --bp-on-surface: #1B1C1A;
+    --bp-outline: #D6D3CD;
+  }
+
+  .dark {
+    --bp-primary: #68DBA9;
+    --bp-secondary: #93CCFF;
+    --bp-tertiary: #D2BBFF;
+    --bp-surface: #0B1120;
+    --bp-surface-card: #161F30;
+    --bp-on-surface: #F1F5F9;
+    --bp-outline: #334155;
+  }
+
+  html {
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface antialiased;
+    overflow-x: hidden;
+  }
+
+  *:focus-visible {
+    @apply outline-none ring-2 ring-light-primary dark:ring-dark-primary ring-offset-2 ring-offset-light-surface dark:ring-offset-dark-surface;
+  }
+}
+
+/* Skip link for keyboard accessibility */
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: 16px;
+  z-index: 100;
+  padding: 10px 18px;
+  border-radius: 9999px;
+  background: #006948;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 14px;
+  transition: top 150ms ease;
+}
+.skip-link:focus {
+  top: 16px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Botanical Precision Animations */
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(1deg); }
+}
+
+@keyframes scanBeam {
+  0%, 100% { transform: translateY(0%); opacity: 0.35; }
+  50% { transform: translateY(100%); opacity: 0.95; }
+}
+
+@keyframes pulseRing {
+  0% { transform: scale(0.95); opacity: 0.7; }
+  70% { transform: scale(1.08); opacity: 0; }
+  100% { transform: scale(1.08); opacity: 0; }
+}
+
+.animate-float-slow {
+  animation: floatSlow 4.5s ease-in-out infinite;
+}
+
+.animate-scan-beam {
+  animation: scanBeam 2.4s ease-in-out infinite;
+}
+
+.animate-pulse-ring {
+  animation: pulseRing 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.ring-progress {
+  transition: stroke-dashoffset 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Hide scrollbars cleanly for horizontal chip rows */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

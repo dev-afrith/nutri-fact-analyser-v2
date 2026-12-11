@@ -1,0 +1,121 @@
+import {
+  Home,
+  Compass,
+  ScanLine,
+  History,
+  User,
+  Settings,
+  Camera,
+  Upload,
+  Link,
+  Barcode,
+  FileText,
+  Search,
+  Droplets,
+  Flame,
+  Sparkles,
+  ShieldAlert,
+  CheckCircle2,
+  AlertTriangle,
+  HelpCircle,
+  ArrowRight,
+  ArrowLeft,
+  ArrowLeftRight,
+  Heart,
+  Bookmark,
+  Sun,
+  Moon,
+  Monitor,
+  Plus,
+  Minus,
+  RotateCcw,
+  Trash2,
+  Edit3,
+  Check,
+  X,
+  ChevronRight,
+  ChevronDown,
+  Users,
+  Activity,
+  Scale,
+  Info,
+  WifiOff,
+  LogOut,
+  Eye,
+  EyeOff,
+  RefreshCw,
+  Bell,
+  Leaf,
+  Package,
+  Utensils,
+} from 'lucide';
+
+const ICONS = {
+  home: Home,
+  explore: Compass,
+  scan: ScanLine,
+  history: History,
+  profile: User,
+  settings: Settings,
+  camera: Camera,
+  upload: Upload,
+  link: Link,
+  barcode: Barcode,
+  ocr: FileText,
+  search: Search,
+  droplets: Droplets,
+  flame: Flame,
+  sparkles: Sparkles,
+  'shield-alert': ShieldAlert,
+  check: Check,
+  'check-circle': CheckCircle2,
+  alert: AlertTriangle,
+  help: HelpCircle,
+  'arrow-right': ArrowRight,
+  'arrow-left': ArrowLeft,
+  swap: ArrowLeftRight,
+  heart: Heart,
+  bookmark: Bookmark,
+  sun: Sun,
+  moon: Moon,
+  monitor: Monitor,
+  plus: Plus,
+  minus: Minus,
+  undo: RotateCcw,
+  trash: Trash2,
+  edit: Edit3,
+  x: X,
+  'chevron-right': ChevronRight,
+  'chevron-down': ChevronDown,
+  users: Users,
+  activity: Activity,
+  scale: Scale,
+  info: Info,
+  'wifi-off': WifiOff,
+  logout: LogOut,
+  eye: Eye,
+  'eye-off': EyeOff,
+  refresh: RefreshCw,
+  bell: Bell,
+  leaf: Leaf,
+  package: Package,
+  utensils: Utensils,
+};
+
+function renderIconNode(node) {
+  const [tag, attrs, children = []] = node;
+  const attrStr = Object.entries(attrs || {})
+    .map(([k, v]) => `${k}="${String(v).replace(/"/g, '&quot;')}"`)
+    .join(' ');
+  const childStr = children.map(renderIconNode).join('');
+  return `<${tag} ${attrStr}>${childStr}</${tag}>`;
+}
+
+export function icon(name, className = 'w-5 h-5', strokeWidth = 2) {
+  const def = ICONS[name];
+  if (!def) {
+    return `<span class="${className}" aria-hidden="true"></span>`;
+  }
+  const childrenHtml = def.map(renderIconNode).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" class="${className} shrink-0" aria-hidden="true">${childrenHtml}</svg>`;
+}
