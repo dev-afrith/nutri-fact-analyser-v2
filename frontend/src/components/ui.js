@@ -1,5 +1,6 @@
 import { icon } from '../utils/icons.js';
 import { escapeHtml } from '../utils/a11y.js';
+import { resolveFoodImage, NEUTRAL_FALLBACK } from '../utils/imageResolver.js';
 
 export function suitabilityBadge(status) {
   const map = {
@@ -41,10 +42,10 @@ export function skeletonCard(count = 3) {
   return Array.from({ length: count })
     .map(
       () => `
-      <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 border border-light-outline-variant/40 dark:border-dark-outline-variant/40 animate-pulse">
-        <div class="h-44 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high mb-4"></div>
-        <div class="h-5 w-2/3 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high mb-2"></div>
-        <div class="h-4 w-1/2 rounded bg-light-surface-container dark:bg-dark-surface-container"></div>
+      <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 border border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+        <div class="h-44 rounded-md skeleton-shimmer mb-4"></div>
+        <div class="h-5 w-2/3 rounded skeleton-shimmer mb-2"></div>
+        <div class="h-4 w-1/2 rounded skeleton-shimmer"></div>
       </div>`
     )
     .join('');
@@ -78,13 +79,9 @@ export function errorState({ title = 'Something went wrong', message, retryId = 
   `;
 }
 
-export function foodImageWithFallback(src, alt, className = 'w-full h-56 object-cover') {
+export function foodImageWithFallback(src, alt, className = 'w-full h-56 object-cover', eager = false) {
   const safeAlt = escapeHtml(alt || 'Food photograph');
-  const fallbackSvg =
-    'data:image/svg+xml;utf8,' +
-    encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none"><rect width="400" height="300" fill="#EFEDE7"/><circle cx="200" cy="145" r="56" fill="#D8E6DC"/><path d="M200 105c-18 0-32 16-32 36 0 22 16 40 32 40s32-18 32-40c0-20-14-36-32-36z" fill="#006948" fill-opacity="0.25" stroke="#006948" stroke-width="4"/><text x="200" y="235" text-anchor="middle" fill="#3D4A42" font-family="sans-serif" font-size="14">Food Image</text></svg>`
-    );
-  const effectiveSrc = src || fallbackSvg;
-  return `<img src="${escapeHtml(effectiveSrc)}" alt="${safeAlt}" loading="lazy" class="${className}" onerror="this.onerror=null;this.src='${fallbackSvg}';" />`;
+  const resolved = resolveFoodImage(src, alt);
+  const loadingAttr = eager ? 'eager' : 'lazy';
+  return `<img src="${escapeHtml(resolved)}" alt="${safeAlt}" loading="${loadingAttr}" decoding="async" class="${className} transition-transform duration-500 ease-out" onerror="if(!this.dataset.fallbackApplied){this.dataset.fallbackApplied='1';this.src='${NEUTRAL_FALLBACK}';}" />`;
 }

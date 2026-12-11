@@ -2,6 +2,7 @@ import './styles/main.css';
 import { initThemeListener } from './utils/theme.js';
 import { getState, setState } from './state/store.js';
 import { api } from './services/api.js';
+import { killMotion } from './animations/motion.js';
 
 import { renderLandingPage } from './pages/landing.js';
 import { renderLoginPage } from './pages/login.js';
@@ -37,6 +38,7 @@ function parseHash() {
 }
 
 function renderRoute() {
+  killMotion();
   if (typeof activeCleanup === 'function') {
     activeCleanup();
     activeCleanup = () => {};

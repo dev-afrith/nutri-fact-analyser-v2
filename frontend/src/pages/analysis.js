@@ -41,8 +41,8 @@ export function renderAnalysisPage(root, navigate) {
         <!-- Header & Food Identity -->
         <section class="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 overflow-hidden shadow-ambient">
           <div class="grid grid-cols-1 md:grid-cols-12">
-            <div class="md:col-span-5 relative min-h-[220px] bg-light-surface-container dark:bg-dark-surface-container">
-              ${foodImageWithFallback(analysis.imageUrl, analysis.foodName, 'w-full h-full object-cover')}
+            <div class="md:col-span-5 relative min-h-[240px] overflow-hidden group bg-light-surface-container dark:bg-dark-surface-container">
+              ${foodImageWithFallback(analysis.imageUrl, analysis.foodName, 'w-full h-full object-cover group-hover:scale-105', true)}
               <div class="absolute top-3 left-3">${sourceBadge(analysis.dataSource)}</div>
             </div>
             <div class="md:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-4">
@@ -163,7 +163,7 @@ export function renderAnalysisPage(root, navigate) {
               }
             </div>
 
-            <button type="button" id="find-alternatives-btn" class="w-full min-h-[48px] px-5 py-3 rounded-full bg-alternatives text-on-alternatives text-label-lg font-semibold inline-flex items-center justify-center gap-2 hover:opacity-95">
+            <button type="button" id="find-alternatives-btn" class="magnetic-btn w-full min-h-[48px] px-5 py-3 rounded-full bg-alternatives text-on-alternatives text-label-lg font-semibold inline-flex items-center justify-center gap-2 hover:opacity-95 shadow-ambient">
               ${icon('swap', 'w-5 h-5')}
               <span>Find Personalized Alternatives</span>
             </button>

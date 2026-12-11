@@ -119,7 +119,7 @@ export function renderAppShell({ activeRoute, contentHtml, rightSidebarHtml = ''
       </header>
 
       <!-- Central Main Content -->
-      <main id="main-content" class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 pb-28 md:pb-8">
+      <main id="main-content" class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 pb-28 md:pb-8 page-enter">
         <div class="${rightSidebarHtml ? 'max-w-6xl mx-auto grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start' : 'max-w-5xl mx-auto'}">
           <div class="min-w-0">${contentHtml}</div>
           ${rightSidebarHtml ? `<aside class="space-y-6">${rightSidebarHtml}</aside>` : ''}

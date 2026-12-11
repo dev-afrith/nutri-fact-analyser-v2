@@ -85,9 +85,9 @@ export function renderAlternativesPage(root, navigate) {
           ${alternatives
             .map(
               (alt, idx) => `
-            <article class="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 overflow-hidden shadow-ambient flex flex-col">
-              <div class="relative aspect-[16/10] bg-light-surface-container dark:bg-dark-surface-container">
-                ${foodImageWithFallback(alt.imageUrl, alt.foodName, 'w-full h-full object-cover')}
+            <article class="tilt-card group rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 overflow-hidden shadow-ambient flex flex-col">
+              <div class="relative aspect-[16/10] overflow-hidden bg-light-surface-container dark:bg-dark-surface-container">
+                ${foodImageWithFallback(alt.imageUrl, alt.foodName, 'w-full h-full object-cover group-hover:scale-105')}
                 <div class="absolute top-3 left-3">${suitabilityBadge(alt.suitabilityStatus || 'SUITABLE')}</div>
                 <div class="absolute top-3 right-3">${sourceBadge(alt.dataSource)}</div>
               </div>

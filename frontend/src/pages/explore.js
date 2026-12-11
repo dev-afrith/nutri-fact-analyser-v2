@@ -5,6 +5,7 @@ import { getActiveProfile, setState } from '../state/store.js';
 import { foodImageWithFallback, sourceBadge, skeletonCard, emptyState, errorState } from '../components/ui.js';
 import { showToast } from '../components/feedback.js';
 import { escapeHtml, formatNumber } from '../utils/a11y.js';
+import { animateStaggerCards, initCardTilt } from '../animations/motion.js';
 
 const CATEGORIES = ['All', 'Fruits', 'Vegetables', 'Grains', 'Dairy', 'Indian Foods', 'Cooked Meals', 'Packaged'];
 
@@ -134,9 +135,9 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
     grid.innerHTML = items
       .map(
         (f) => `
-      <article class="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 overflow-hidden shadow-ambient flex flex-col">
-        <div class="relative aspect-[4/3] bg-light-surface-container dark:bg-dark-surface-container">
-          ${foodImageWithFallback(f.imageUrl, f.name, 'w-full h-full object-cover')}
+      <article class="explore-card tilt-card group rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 overflow-hidden shadow-ambient flex flex-col">
+        <div class="relative aspect-[4/3] overflow-hidden bg-light-surface-container dark:bg-dark-surface-container">
+          ${foodImageWithFallback(f.imageUrl, f.name, 'w-full h-full object-cover group-hover:scale-105')}
           <div class="absolute top-2.5 right-2.5">${sourceBadge(f.dataSource)}</div>
         </div>
         <div class="p-4 flex-1 flex flex-col justify-between gap-3">
@@ -156,6 +157,8 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
       )
       .join('');
 
+    animateStaggerCards('.explore-card', grid);
+    initCardTilt('.tilt-card', grid);
     grid.querySelectorAll('[data-analyze-food]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const profile = getActiveProfile();

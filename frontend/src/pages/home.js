@@ -3,7 +3,7 @@ import { icon } from '../utils/icons.js';
 import { getActiveProfile, getState, setState } from '../state/store.js';
 import { api } from '../services/api.js';
 import { mountHydrationBottle } from '../three/hydrationBottle.js';
-import { animateStaggerCards } from '../animations/motion.js';
+import { animateStaggerCards, initCardTilt, initMagneticButtons } from '../animations/motion.js';
 import { suitabilityBadge, sourceBadge, foodImageWithFallback, emptyState, skeletonCard } from '../components/ui.js';
 import { showToast } from '../components/feedback.js';
 import { announce, escapeHtml, formatNumber } from '../utils/a11y.js';
@@ -242,9 +242,9 @@ export function renderHomePage(root, navigate) {
     feedEl.innerHTML = items
       .map(
         (item) => `
-      <article class="home-feed-card rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 overflow-hidden shadow-ambient">
-        <div class="relative aspect-[16/10] bg-light-surface-container dark:bg-dark-surface-container">
-          ${foodImageWithFallback(item.imageUrl, item.foodName, 'w-full h-full object-cover')}
+      <article class="home-feed-card tilt-card group rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 overflow-hidden shadow-ambient">
+        <div class="relative aspect-[16/10] overflow-hidden bg-light-surface-container dark:bg-dark-surface-container">
+          ${foodImageWithFallback(item.imageUrl, item.foodName, 'w-full h-full object-cover group-hover:scale-105')}
           <div class="absolute top-3 left-3">${suitabilityBadge(item.suitabilityStatus)}</div>
           <div class="absolute top-3 right-3">${sourceBadge(item.dataSource)}</div>
         </div>
@@ -294,6 +294,8 @@ export function renderHomePage(root, navigate) {
       .join('');
 
     animateStaggerCards('.home-feed-card', feedEl);
+    initCardTilt('.tilt-card', root);
+    initMagneticButtons('.magnetic-btn', root);
 
     feedEl.querySelectorAll('[data-view-scan]').forEach((btn) => {
       btn.addEventListener('click', async () => {

@@ -81,6 +81,63 @@
   100% { transform: scale(1.08); opacity: 0; }
 }
 
+@keyframes gradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.botanical-mesh {
+  background: radial-gradient(circle at 12% 18%, rgba(0, 105, 72, 0.12), transparent 42%),
+              radial-gradient(circle at 86% 24%, rgba(113, 42, 226, 0.10), transparent 40%),
+              radial-gradient(circle at 50% 88%, rgba(0, 99, 152, 0.10), transparent 45%);
+  background-size: 160% 160%;
+  animation: gradientShift 16s ease infinite;
+}
+
+.dark .botanical-mesh {
+  background: radial-gradient(circle at 12% 18%, rgba(104, 219, 169, 0.14), transparent 45%),
+              radial-gradient(circle at 86% 24%, rgba(210, 187, 255, 0.12), transparent 42%),
+              radial-gradient(circle at 50% 88%, rgba(147, 204, 255, 0.12), transparent 45%);
+  background-size: 160% 160%;
+  animation: gradientShift 16s ease infinite;
+}
+
+.glass-panel {
+  @apply bg-light-surface-container-lowest/80 dark:bg-dark-surface-container-low/80 backdrop-blur-md border border-light-outline-variant/50 dark:border-dark-outline-variant/60;
+}
+
+.tilt-card {
+  transform-style: preserve-3d;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms ease;
+  will-change: transform;
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, rgba(232,229,223,0.5) 25%, rgba(255,255,255,0.8) 50%, rgba(232,229,223,0.5) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite linear;
+}
+
+.dark .skeleton-shimmer {
+  background: linear-gradient(90deg, rgba(30,41,59,0.7) 25%, rgba(51,65,85,0.85) 50%, rgba(30,41,59,0.7) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite linear;
+}
+
+.page-enter {
+  animation: pageEnter 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .animate-float-slow {
   animation: floatSlow 4.5s ease-in-out infinite;
 }

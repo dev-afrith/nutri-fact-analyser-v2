@@ -8,8 +8,34 @@ export function renderLoginPage(root, navigate) {
 
   function render() {
     root.innerHTML = `
-      <div class="min-h-screen flex items-center justify-center px-4 py-10 bg-light-surface dark:bg-dark-surface">
-        <div class="w-full max-w-md rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-6 sm:p-8 shadow-ambient-lg space-y-6">
+      <div class="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-light-surface dark:bg-dark-surface botanical-mesh page-enter">
+        <!-- Desktop Split-Screen Botanical Showcase -->
+        <div class="hidden lg:flex lg:col-span-6 relative overflow-hidden p-10 flex-col justify-between bg-gradient-to-br from-light-primary-container via-light-secondary-container/60 to-light-tertiary-container/60 dark:from-dark-primary-container/50 dark:via-dark-surface-container dark:to-dark-tertiary-container/40 border-r border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-md bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-high flex items-center justify-center shadow-sm">
+              ${icon('leaf', 'w-6 h-6 text-light-primary dark:text-dark-primary')}
+            </div>
+            <div>
+              <p class="font-headline text-title-md">Nutri Fact Analyser</p>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Botanical Precision Intelligence</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 my-auto py-8">
+            <div class="rounded-xl overflow-hidden shadow-ambient-lg aspect-[4/3]"><img src="/images/foods/idli.jpg" alt="Steamed Idli with Sambar" class="w-full h-full object-cover" /></div>
+            <div class="rounded-xl overflow-hidden shadow-ambient-lg aspect-[4/3] translate-y-4"><img src="/images/foods/guava.jpg" alt="Fresh Guava" class="w-full h-full object-cover" /></div>
+            <div class="rounded-xl overflow-hidden shadow-ambient-lg aspect-[4/3] -translate-y-2"><img src="/images/foods/avocado.jpg" alt="Fresh Avocado" class="w-full h-full object-cover" /></div>
+            <div class="rounded-xl overflow-hidden shadow-ambient-lg aspect-[4/3] translate-y-2"><img src="/images/foods/masala-dosa.jpg" alt="Masala Dosa" class="w-full h-full object-cover" /></div>
+          </div>
+
+          <div class="glass-panel rounded-xl p-4">
+            <p class="text-body-md font-medium">Personalized food suitability, allergy checks, and local Indian alternatives for your entire family.</p>
+          </div>
+        </div>
+
+        <!-- Auth Form Column -->
+        <div class="lg:col-span-6 flex items-center justify-center px-4 py-10">
+          <div class="w-full max-w-md rounded-xl glass-panel p-6 sm:p-8 shadow-ambient-lg space-y-6">
           <div class="flex items-center justify-between">
             <a href="#/" class="inline-flex items-center gap-2 text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary">
               ${icon('arrow-left', 'w-4 h-4')} Back
@@ -91,6 +117,7 @@ export function renderLoginPage(root, navigate) {
                   <button type="button" data-switch="login" class="text-light-primary dark:text-dark-primary font-semibold hover:underline">Already have an account? Sign in</button>
                 </div>`
           }
+        </div>
         </div>
       </div>
     `;
