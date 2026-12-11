@@ -208,3 +208,18 @@ test('Semantic image resolver & Explore URL sync / recent search hygiene', async
   const cardText = await page.locator('#explore-grid').innerText();
   expect(cardText.toLowerCase()).not.toContain('babyfood');
 });
+
+test('Public Privacy Policy and Terms of Service routes work without login and have footer links', async ({ page }) => {
+  await page.goto('/#/');
+  await expect(page.locator('footer a[href="#privacy"]')).toBeVisible();
+  await expect(page.locator('footer a[href="#terms"]')).toBeVisible();
+
+  await page.goto('/#login');
+  await expect(page.locator('a[href="#privacy"]')).toBeVisible();
+  await expect(page.locator('a[href="#terms"]')).toBeVisible();
+
+  await page.goto('/#privacy');
+  await expect(page.locator('h1')).toContainText('Privacy Policy');
+  await page.goto('/terms');
+  await expect(page.locator('h1')).toContainText('Terms of Service');
+});

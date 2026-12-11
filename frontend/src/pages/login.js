@@ -181,6 +181,12 @@ export function renderLoginPage(root, navigate) {
                     <button type="button" data-switch="login" class="text-light-primary dark:text-dark-primary font-semibold hover:underline">Already have an account? Sign in</button>
                   </div>`
             }
+
+            <div class="pt-3 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 flex items-center justify-center gap-4 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <a href="#privacy" class="hover:underline text-light-primary dark:text-dark-primary">Privacy Policy</a>
+              <span aria-hidden="true">·</span>
+              <a href="#terms" class="hover:underline text-light-primary dark:text-dark-primary">Terms of Service</a>
+            </div>
           </div>
         </div>
       </div>

@@ -15,6 +15,7 @@ import { renderAlternativesPage } from './pages/alternatives.js';
 import { renderHistoryPage } from './pages/history.js';
 import { renderProfilePage } from './pages/profile.js';
 import { renderSettingsPage } from './pages/settings.js';
+import { renderPrivacyPage, renderTermsPage } from './pages/legal.js';
 
 const appRoot = document.getElementById('app');
 let activeCleanup = () => {};
@@ -27,6 +28,12 @@ export function navigate(route) {
 
 function parseHash() {
   const raw = window.location.hash.replace(/^#\/?/, '');
+  if (!raw) {
+    const pathname = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+    if (pathname === 'privacy' || pathname === 'terms') {
+      return { route: pathname, queryParams: {} };
+    }
+  }
   const [path, qs] = raw.split('?');
   const queryParams = {};
   if (qs) {
@@ -85,6 +92,12 @@ function renderRoute() {
       break;
     case 'settings':
       activeCleanup = renderSettingsPage(appRoot, navigate);
+      break;
+    case 'privacy':
+      activeCleanup = renderPrivacyPage(appRoot);
+      break;
+    case 'terms':
+      activeCleanup = renderTermsPage(appRoot);
       break;
     default:
       activeCleanup = renderLandingPage(appRoot, navigate);

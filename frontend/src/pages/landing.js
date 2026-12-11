@@ -137,6 +137,16 @@ export function renderLandingPage(root) {
           </div>
         </section>
       </main>
+
+      <footer class="border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 py-6 px-4 sm:px-6 lg:px-8 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+          <span>Nutri Fact Analyser — Educational nutrition intelligence only.</span>
+          <div class="flex items-center gap-5">
+            <a href="#privacy" class="hover:underline text-light-primary dark:text-dark-primary">Privacy Policy</a>
+            <a href="#terms" class="hover:underline text-light-primary dark:text-dark-primary">Terms of Service</a>
+          </div>
+        </div>
+      </footer>
     </div>
   `;
 
