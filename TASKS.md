@@ -14,3 +14,27 @@
 
 ## Remaining Limitations
 - SMTP email (`MAIL_*`) remains intentionally unconfigured.
+
+
+---
+
+## Premium UI & Intelligent Output Refinement (Completed)
+
+- [x] **Backend Health Score Breakdown & Serving Units** (`NutritionCalculationService.java`, `AnalysisController.java`)
+  - Added `cup` (`240.0g`) and `bowl` (`250.0g`) serving unit conversions in `resolveServingGrams`.
+  - Added `computeScoreBreakdown` returning `positive`, `negative`, `missing`, and `method` explanations, exposed via `/api/analysis` alongside `per100gNutrients`.
+- [x] **Nutritional Analysis UI Upgrade** (`frontend/src/pages/analysis.js`)
+  - Added fullscreen food image preview modal (`#fullscreen-img-btn`).
+  - Added interactive `-` / `+` serving quantity stepper and unit selector (`g`, `ml`, `piece`, `cup`, `bowl`, `serving`) with `Per 100g` vs selected-serving comparison.
+  - Added plain-English nutrient explanations (`NUTRIENT_GUIDE`), `"Data unavailable"` / `"Unknown"` null handling, Explainable Health Score breakdown (`+ Positive`, `− Concerns`, `Missing data`, `method`), and prominent Allergy & Personalized Suitability panel.
+- [x] **Intelligent Food Search & Discovery** (`frontend/src/pages/explore.js`)
+  - Added `#explore-autocomplete` dropdown with food thumbnails, category, brand, and kcal/100g preview.
+  - Added `Recent:` (`nfa_recent_searches`) and `Popular:` curated food chips (`Plain Drinking Water`, `Banana`, `Idli`, `Vegetable Biryani`, `Guava`, `Fanta`, `Coca-Cola`).
+- [x] **Home & Alternatives Refinements** (`frontend/src/pages/home.js`, `frontend/src/pages/alternatives.js`)
+  - Removed social-media heart/like button from Recently Scanned Foods on Home and added `"Fluid balance"` context to Hydration target.
+  - Added calorie and fibre delta comparisons (`+X kcal · +Yg fibre`) on Alternatives cards.
+- [x] **Verification**
+  - `mvn test`: **7 passed, 0 failed, 0 skipped** (`ApiIntegrationTest`: 1, `NutritionAndSuitabilityTest`: 6).
+  - `npm run build` (`frontend/`): Built cleanly in `3.63s`.
+  - `npx playwright test` (`tests/`): **10 passed, 0 failed** (`31.2s`).
+  - Visual inspection in light and dark themes (`explore-autocomplete.png`, `analysis-light.png`, `analysis-dark.png`).

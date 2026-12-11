@@ -4,7 +4,9 @@ import com.nutrifact.entity.FoodItem;
 import com.nutrifact.entity.HealthProfile;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -21,6 +23,8 @@ public class NutritionCalculationService {
         return switch (u) {
             case "piece", "pieces" -> quantity * 100.0;
             case "serving", "servings" -> quantity * 150.0;
+            case "cup", "cups" -> quantity * 240.0;
+            case "bowl", "bowls" -> quantity * 250.0;
             default -> quantity;
         };
     }
@@ -54,6 +58,34 @@ public class NutritionCalculationService {
         pct.put("carbs", n.get("carbsG") == null ? null : (int) Math.round((n.get("carbsG") / carbTarget) * 100));
         pct.put("fat", n.get("fatG") == null ? null : (int) Math.round((n.get("fatG") / fatTarget) * 100));
         return pct;
+    }
+
+    public Map<String, Object> computeScoreBreakdown(Map<String, Double> n) {
+        List<String> positive = new ArrayList<>();
+        List<String> negative = new ArrayList<>();
+        List<String> missing = new ArrayList<>();
+
+        if (n.get("caloriesKcal") == null) missing.add("Calories");
+        if (n.get("proteinG") == null) missing.add("Protein");
+        if (n.get("carbsG") == null) missing.add("Carbohydrates");
+        if (n.get("fatG") == null) missing.add("Total fat");
+        if (n.get("sugarG") == null) missing.add("Sugar");
+        if (n.get("fibreG") == null) missing.add("Fibre");
+        if (n.get("sodiumMg") == null) missing.add("Sodium");
+        if (n.get("saturatedFatG") == null) missing.add("Saturated fat");
+
+        if (n.get("fibreG") != null && n.get("fibreG") >= 3.0) positive.add("Good dietary fibre (" + n.get("fibreG") + "g)");
+        if (n.get("proteinG") != null && n.get("proteinG") >= 5.0) positive.add("Meaningful protein (" + n.get("proteinG") + "g)");
+        if (n.get("sugarG") != null && n.get("sugarG") > 15.0) negative.add("Elevated sugar (" + n.get("sugarG") + "g)");
+        if (n.get("sodiumMg") != null && n.get("sodiumMg") > 400.0) negative.add("Elevated sodium (" + n.get("sodiumMg") + "mg)");
+        if (n.get("saturatedFatG") != null && n.get("saturatedFatG") > 5.0) negative.add("Elevated saturated fat (" + n.get("saturatedFatG") + "g)");
+
+        return Map.of(
+                "positive", positive,
+                "negative", negative,
+                "missing", missing,
+                "method", "Starts from a 70-point baseline and adjusts for verified fibre, protein, sugar, sodium, and saturated fat. Missing values never increase the score."
+        );
     }
 
     public Integer computeExplainableHealthScore(Map<String, Double> n) {

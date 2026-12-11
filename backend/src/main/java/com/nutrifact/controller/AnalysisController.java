@@ -94,8 +94,10 @@ public class AnalysisController {
         res.put("servingGrams", servingGrams);
         res.put("dataSource", dataSource);
         res.put("nutrients", nutrients);
+        res.put("per100gNutrients", food != null ? nutritionCalc.computeScaledNutrients(food, 100.0) : emptyNutrients());
         res.put("dailyPercentages", nutritionCalc.computeDailyPercentages(nutrients, profile));
         res.put("healthScore", nutritionCalc.computeExplainableHealthScore(nutrients));
+        res.put("healthScoreBreakdown", nutritionCalc.computeScoreBreakdown(nutrients));
         res.put("suitabilityStatus", suit.status());
         res.put("suitabilityReason", suit.reason());
         res.put("benefits", suit.benefits());

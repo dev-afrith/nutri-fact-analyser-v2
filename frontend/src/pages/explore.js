@@ -8,6 +8,23 @@ import { escapeHtml, formatNumber } from '../utils/a11y.js';
 import { animateStaggerCards, initCardTilt } from '../animations/motion.js';
 
 const CATEGORIES = ['All', 'Water', 'Beverages', 'Fruits', 'Vegetables', 'Grains', 'Dairy', 'Indian Foods', 'Cooked Meals', 'Packaged'];
+const POPULAR_SEARCHES = ['Plain Drinking Water', 'Banana', 'Idli', 'Vegetable Biryani', 'Guava', 'Fanta', 'Coca-Cola'];
+const RECENT_KEY = 'nfa_recent_searches';
+
+function getRecentSearches() {
+  try {
+    return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]').slice(0, 5);
+  } catch {
+    return [];
+  }
+}
+
+function saveRecentSearch(q) {
+  if (!q || q.trim().length < 2) return;
+  const clean = q.trim();
+  const next = [clean, ...getRecentSearches().filter((s) => s.toLowerCase() !== clean.toLowerCase())].slice(0, 5);
+  localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+}
 
 export function renderExplorePage(root, navigate, queryParams = {}) {
   let activeCategory = 'All';
@@ -58,7 +75,24 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
         <div class="relative">
           <label for="explore-search" class="sr-only">Search foods</label>
           <span class="absolute left-4 top-1/2 -translate-y-1/2 text-light-outline">${icon('search', 'w-5 h-5')}</span>
-          <input id="explore-search" type="search" value="${escapeHtml(searchQuery)}" placeholder="Search foods (e.g., Banana, Idli, Ragi, Almond)..." class="w-full min-h-[48px] pl-12 pr-4 rounded-full border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-ambient" />
+          <input id="explore-search" type="search" autocomplete="off" value="${escapeHtml(searchQuery)}" placeholder="Search foods (e.g., Water, Banana, Vegetable Biryani, Fanta)..." class="w-full min-h-[48px] pl-12 pr-4 rounded-full border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-ambient" />
+          <div id="explore-autocomplete" class="hidden absolute left-0 right-0 top-14 z-30 rounded-xl glass-panel shadow-ambient-lg overflow-hidden divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/40"></div>
+        </div>
+
+        <!-- Recent & Popular Suggestions -->
+        <div class="flex flex-wrap items-center gap-2">
+          ${
+            getRecentSearches().length
+              ? `<span class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Recent:</span>
+                 ${getRecentSearches()
+                   .map((s) => `<button type="button" data-quick-q="${escapeHtml(s)}" class="px-3 py-1 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-label-sm hover:bg-light-primary-container dark:hover:bg-dark-primary-container">${escapeHtml(s)}</button>`)
+                   .join('')}`
+              : ''
+          }
+          <span class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Popular:</span>
+          ${POPULAR_SEARCHES.map(
+            (s) => `<button type="button" data-quick-q="${escapeHtml(s)}" class="px-3 py-1 rounded-full bg-light-primary-container/60 dark:bg-dark-primary-container/50 text-light-on-primary-container dark:text-dark-on-primary-container text-label-sm hover:opacity-90">${escapeHtml(s)}</button>`
+          ).join('')}
         </div>
 
         <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -80,11 +114,65 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
     root.innerHTML = renderAppShell({ activeRoute: 'explore', contentHtml });
     bindShellEvents(root, () => renderShell());
 
-    root.querySelector('#explore-search')?.addEventListener('input', (e) => {
+    const searchInput = root.querySelector('#explore-search');
+    const autoBox = root.querySelector('#explore-autocomplete');
+
+    searchInput?.addEventListener('input', (e) => {
       searchQuery = e.target.value;
       page = 0;
       clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => fetchFoods(false), 300);
+      debounceTimer = setTimeout(async () => {
+        if (searchQuery.trim().length >= 2) {
+          saveRecentSearch(searchQuery.trim());
+        }
+        await fetchFoods(false);
+        if (searchQuery.trim().length >= 2 && items.length && autoBox && document.activeElement === searchInput) {
+          autoBox.innerHTML = items.slice(0, 5).map((f) => `
+            <button type="button" data-auto-pick="${escapeHtml(f.name)}" data-auto-id="${f.id || ''}" data-auto-pkg="${Boolean(f.packaged)}" data-auto-img="${escapeHtml(f.imageUrl || '')}" class="w-full px-4 py-2.5 flex items-center gap-3 text-left hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+              <div class="w-10 h-10 rounded-md overflow-hidden shrink-0">${foodImageWithFallback(f.imageUrl, f.name, 'w-full h-full object-cover', false, { isPackaged: Boolean(f.packaged), category: f.category })}</div>
+              <div class="min-w-0 flex-1">
+                <p class="font-semibold text-body-sm truncate">${escapeHtml(f.name)}</p>
+                <p class="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">${escapeHtml(f.category || 'Food')}${f.brand ? ` · ${escapeHtml(f.brand)}` : ''}</p>
+              </div>
+              <span class="font-mono text-label-sm tabular-nums shrink-0">${formatNumber(f.caloriesPer100g)} kcal</span>
+            </button>`).join('');
+          autoBox.classList.remove('hidden');
+          autoBox.querySelectorAll('[data-auto-pick]').forEach((b) => {
+            b.addEventListener('click', async () => {
+              autoBox.classList.add('hidden');
+              const profile = getActiveProfile();
+              const analysis = await api.analyzeFood({
+                profileId: profile?.id,
+                foodName: b.dataset.autoPick,
+                foodId: b.dataset.autoId ? Number(b.dataset.autoId) : null,
+                isPackaged: b.dataset.autoPkg === 'true',
+                imageUrl: b.dataset.autoImg || null,
+                servingGrams: 100,
+              });
+              setState({ currentAnalysis: analysis });
+              navigate('analysis');
+            });
+          });
+        } else if (autoBox) {
+          autoBox.classList.add('hidden');
+        }
+      }, 280);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (autoBox && !autoBox.contains(e.target) && e.target !== searchInput) {
+        autoBox.classList.add('hidden');
+      }
+    });
+
+    root.querySelectorAll('[data-quick-q]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        searchQuery = btn.dataset.quickQ;
+        if (searchInput) searchInput.value = searchQuery;
+        saveRecentSearch(searchQuery);
+        page = 0;
+        fetchFoods(false);
+      });
     });
 
     root.querySelectorAll('[data-cat]').forEach((btn) => {

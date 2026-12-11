@@ -126,7 +126,13 @@ export function renderAlternativesPage(root, navigate) {
                   <button type="button" data-save-alt="${idx}" class="min-h-[44px] px-4 py-2 rounded-full bg-alternatives-container text-on-alternatives-container text-label-md font-semibold inline-flex items-center gap-1.5 hover:opacity-90">
                     ${icon('bookmark', 'w-4 h-4')} Save Alternative
                   </button>
-                  <span class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">vs ${formatNumber(orig.caloriesKcal)} kcal orig.</span>
+                  <span class="text-body-sm font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    ${(() => {
+                      const dCal = Math.round((alt.nutrients?.caloriesKcal || 0) - (orig.caloriesKcal || 0));
+                      const dFib = ((alt.nutrients?.fibreG || 0) - (orig.fibreG || 0)).toFixed(1);
+                      return `${dCal >= 0 ? '+' : ''}${dCal} kcal · ${Number(dFib) >= 0 ? '+' : ''}${dFib}g fibre`;
+                    })()}
+                  </span>
                 </div>
               </div>
             </article>`

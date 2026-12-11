@@ -40,7 +40,7 @@ export function renderHomePage(root, navigate) {
             <span class="w-8 h-8 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-secondary dark:text-dark-secondary flex items-center justify-center">${icon('droplets', 'w-4 h-4')}</span>
             Hydration
           </h2>
-          <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">Target: <span class="font-mono tabular-nums">${formatNumber(targetMl)} ml</span></p>
+          <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">Target: <span class="font-mono tabular-nums">${formatNumber(targetMl)} ml</span> · Fluid balance</p>
         </div>
         <span class="px-3 py-1 rounded-full bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary text-label-md font-mono tabular-nums shadow-sm" id="hydration-pct-badge">${pct}%</span>
       </div>
@@ -357,12 +357,7 @@ export function renderHomePage(root, navigate) {
             </div>
           </div>
 
-          <div class="flex items-center justify-between pt-2 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40">
-            <div class="flex items-center gap-2">
-              <button type="button" data-fav-id="${item.id}" class="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container ${item.favourite ? 'text-concern' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}" aria-label="Toggle favourite">
-                ${icon('heart', 'w-5 h-5')}
-              </button>
-            </div>
+          <div class="flex items-center justify-end pt-2 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40">
             <button type="button" data-view-scan="${item.id}" class="min-h-[44px] px-5 py-2 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container text-label-lg font-semibold inline-flex items-center gap-1.5">
               <span>View Analysis</span>
               ${icon('chevron-right', 'w-4 h-4')}
