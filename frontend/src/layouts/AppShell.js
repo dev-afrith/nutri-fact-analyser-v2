@@ -1,4 +1,5 @@
 import { icon } from '../utils/icons.js';
+import { brandLogo } from '../components/ui.js';
 import { getState, getActiveProfile, setState } from '../state/store.js';
 import { cycleTheme, resolveEffectiveTheme, getThemePreference } from '../utils/theme.js';
 import { escapeHtml } from '../utils/a11y.js';
@@ -47,17 +48,10 @@ export function renderAppShell({ activeRoute, contentHtml, rightSidebarHtml = ''
       <aside class="hidden md:flex md:w-20 lg:w-64 shrink-0 border-r border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low/95 backdrop-blur-md px-3 lg:px-5 py-6 flex-col justify-between sticky top-0 h-screen">
         <div class="flex flex-col gap-6">
           <a href="#home" class="flex items-center justify-center lg:justify-start gap-3 px-1 group">
-            <div class="w-11 h-11 rounded-md bg-gradient-to-br from-light-primary-container via-light-secondary-container to-light-tertiary-container dark:from-dark-primary-container dark:via-dark-secondary-container dark:to-dark-tertiary-container flex items-center justify-center shadow-sm border border-light-outline-variant/40 dark:border-dark-outline-variant/40 shrink-0">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="6" stroke-width="2" class="stroke-light-primary dark:stroke-dark-primary"></rect>
-                <path d="M12 7C9.5 7 7.5 9.2 7.5 11.8C7.5 14.8 10 17 12 17C14 17 16.5 14.8 16.5 11.8C16.5 9.2 14.5 7 12 7Z" fill="#006948" fill-opacity="0.18" stroke="#006948" stroke-width="1.6"></path>
-                <circle cx="15.5" cy="8.5" r="2" fill="#712AE2"></circle>
-                <circle cx="8.5" cy="15.5" r="1.5" fill="#006398"></circle>
-              </svg>
-            </div>
+            ${brandLogo('w-10 h-10')}
             <div class="hidden lg:flex flex-col">
-              <span class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface leading-tight">Nutri Fact</span>
-              <span class="font-label text-label-md text-light-primary dark:text-dark-primary">Analyser</span>
+              <span class="font-headline text-title-md font-semibold tracking-tight text-light-on-surface dark:text-dark-on-surface leading-tight">Nutri Fact</span>
+              <span class="font-label text-label-sm tracking-wide text-light-primary dark:text-dark-primary">Analyser</span>
             </div>
           </a>
 
@@ -106,10 +100,8 @@ export function renderAppShell({ activeRoute, contentHtml, rightSidebarHtml = ''
       <!-- Mobile Top Bar -->
       <header class="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-light-surface/90 dark:bg-dark-surface/90 backdrop-blur-md border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50">
         <a href="#home" class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-md bg-light-primary-container dark:bg-dark-primary-container flex items-center justify-center">
-            ${icon('leaf', 'w-5 h-5 text-light-primary dark:text-dark-primary')}
-          </div>
-          <span class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">Nutri Fact</span>
+          ${brandLogo('w-9 h-9')}
+          <span class="font-headline text-title-md font-semibold tracking-tight text-light-on-surface dark:text-dark-on-surface">Nutri Fact</span>
         </a>
         <div class="flex items-center gap-2">
           ${

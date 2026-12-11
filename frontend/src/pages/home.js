@@ -81,30 +81,24 @@ export function renderHomePage(root, navigate) {
       </div>
 
       <div class="grid grid-cols-2 gap-3">
-        <div class="p-3.5 rounded-lg bg-calories-container dark:bg-orange-950/40 text-center space-y-1.5 border border-calories/15">
-          <svg viewBox="0 0 64 64" class="w-12 h-12 mx-auto" aria-hidden="true">
-            <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="6" class="text-calories"/>
-            <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="163" stroke-dashoffset="42" transform="rotate(-90 32 32)" class="text-calories"/>
-          </svg>
-          <p class="text-label-sm text-on-calories-container dark:text-orange-200">Calorie Target</p>
-          <p class="font-headline text-title-md font-mono tabular-nums text-calories dark:text-orange-300">${formatNumber(profile?.dailyCalorieTarget)} kcal</p>
+        <div class="p-3.5 rounded-xl bg-calories-container/80 dark:bg-orange-950/40 space-y-1 border border-calories/15">
+          <p class="text-label-sm font-medium text-on-calories-container dark:text-orange-200">Calorie Target</p>
+          <p class="font-headline text-title-lg font-mono tabular-nums text-calories dark:text-orange-300">${formatNumber(profile?.dailyCalorieTarget)} kcal</p>
+          <p class="text-[11px] text-on-calories-container/80 dark:text-orange-200/80">Estimated daily energy</p>
         </div>
-        <div class="p-3.5 rounded-lg bg-light-tertiary-container dark:bg-dark-tertiary-container/40 text-center space-y-1.5 border border-light-tertiary/15">
-          <svg viewBox="0 0 64 64" class="w-12 h-12 mx-auto" aria-hidden="true">
-            <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="6" class="text-light-tertiary dark:text-dark-tertiary"/>
-            <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="163" stroke-dashoffset="28" transform="rotate(-90 32 32)" class="text-light-tertiary dark:text-dark-tertiary"/>
-          </svg>
-          <p class="text-label-sm text-light-on-tertiary-container dark:text-dark-on-tertiary-container">Carbs Target</p>
-          <p class="font-headline text-title-md font-mono tabular-nums text-light-tertiary dark:text-dark-tertiary">${formatNumber(profile?.carbsTargetG)} g</p>
+        <div class="p-3.5 rounded-xl bg-light-tertiary-container/80 dark:bg-dark-tertiary-container/40 space-y-1 border border-light-tertiary/15">
+          <p class="text-label-sm font-medium text-light-on-tertiary-container dark:text-dark-on-tertiary-container">Carbs Target</p>
+          <p class="font-headline text-title-lg font-mono tabular-nums text-light-tertiary dark:text-dark-tertiary">${formatNumber(profile?.carbsTargetG)} g</p>
+          <p class="text-[11px] text-light-on-tertiary-container/80 dark:text-dark-on-tertiary-container/80">Primary daily fuel</p>
         </div>
       </div>
 
       <div class="grid grid-cols-2 gap-3">
-        <div class="p-3 rounded-lg bg-light-primary-container/70 dark:bg-dark-primary-container/40">
+        <div class="p-3.5 rounded-xl bg-light-primary-container/70 dark:bg-dark-primary-container/40 space-y-0.5 border border-light-primary/15">
           <p class="text-label-sm text-light-on-primary-container dark:text-dark-on-primary-container">Protein</p>
           <p class="font-mono text-title-md font-bold tabular-nums text-light-primary dark:text-dark-primary">${formatNumber(profile?.proteinTargetG)} g</p>
         </div>
-        <div class="p-3 rounded-lg bg-moderation-container/80 dark:bg-amber-950/40">
+        <div class="p-3.5 rounded-xl bg-moderation-container/80 dark:bg-amber-950/40 space-y-0.5 border border-moderation/15">
           <p class="text-label-sm text-on-moderation-container dark:text-amber-200">Fibre</p>
           <p class="font-mono text-title-md font-bold tabular-nums text-moderation dark:text-amber-300">${formatNumber(profile?.fibreTargetG)} g</p>
         </div>
@@ -174,11 +168,10 @@ export function renderHomePage(root, navigate) {
           </div>
         </div>
         <div class="sm:col-span-5 relative">
-          <div class="rounded-xl overflow-hidden aspect-[4/3] shadow-ambient-lg">
+          <div class="rounded-2xl overflow-hidden aspect-[4/3] shadow-ambient-lg ring-1 ring-black/5 dark:ring-white/10">
             ${foodImageWithFallback('', 'Idli', 'w-full h-full object-cover', true)}
           </div>
-          <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full glass-panel text-label-sm font-mono font-semibold text-light-primary dark:text-dark-primary absolute -top-2 -right-2 shadow-sm">● Vit C · 94%</span>
-          <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full glass-panel text-label-sm font-mono font-semibold text-calories absolute -bottom-2 -left-2 shadow-sm">● K+ 358 mg</span>
+          <p class="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-2 text-right">Reference: Steamed Idli · Verified Composition</p>
         </div>
       </section>
 

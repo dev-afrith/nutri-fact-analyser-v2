@@ -38,3 +38,21 @@
   - `npm run build` (`frontend/`): Built cleanly in `3.63s`.
   - `npx playwright test` (`tests/`): **10 passed, 0 failed** (`31.2s`).
   - Visual inspection in light and dark themes (`explore-autocomplete.png`, `analysis-light.png`, `analysis-dark.png`).
+
+
+---
+
+## Global Human-Designed UI & Photorealistic Visual Refinement (Completed)
+
+- [x] **Authentic Editorial Food Photography** (`frontend/public/images/foods/`)
+  - Replaced low-quality / mismatched local assets with verified natural photographs: `ragi.jpg` (prepared Tamil Nadu ragi koozh porridge on banana leaf), `curd.jpg` (plain curd on ceramic plate), `banana.jpg` (natural banana bunch), `apple.jpg` (fresh apples in woven basket), `chana.jpg` (chickpeas in ceramic bowl), and `water.jpg` (clear glass of drinking water).
+- [x] **Photorealistic 3D Hydration Bottle & Food Models** (`hydrationBottle.js`, `landingHero.js`)
+  - Upgraded `hydrationBottle.js` with `RoomEnvironment` IBL studio reflections, 64-segment borosilicate glass `LatheGeometry` (`transmission`, `ior: 1.5`, `thickness`), brushed steel collar, anodized Ocean-Blue cap, volumetric ticks, refractive water & meniscus, rising micro-bubbles, and soft radial contact shadow.
+  - Upgraded `landingHero.js` with `RoomEnvironment` IBL reflections and high-res procedural skin textures (Apple mottled crimson-gold + lenticels, Banana speckled gradient, Orange citrus bump, Strawberry golden achenes + flat calyx leaves, Avocado pebbled skin + glossy pit).
+- [x] **Brand Logo, Home Dashboard & Multicoloured Meshes** (`ui.js`, `AppShell.js`, `landing.js`, `home.js`, `main.css`)
+  - Created unified `brandLogo` SVG mark across Landing, Desktop Sidebar, and Mobile Top Bar.
+  - Removed unsupported decorative SVG rings and floating nutrient pills on Home; refined Daily Targets & BMI cards and page-specific multicoloured light/dark meshes and typography.
+- [x] **Verification**
+  - `npm run build` (`frontend/`): Built cleanly in `9.73s`.
+  - `npx playwright test` (`tests/`): **10 passed, 0 failed**.
+  - Multi-viewport visual inspection (`v8/` screenshots: Desktop Light/Dark, Tablet Dark, Mobile Light/Dark).

@@ -3,7 +3,7 @@ import { mountLandingHero } from '../three/landingHero.js';
 import { animateStaggerCards, initCardTilt, initMagneticButtons, initScrollReveal } from '../animations/motion.js';
 import { cycleTheme, resolveEffectiveTheme, getThemePreference } from '../utils/theme.js';
 import { getState } from '../state/store.js';
-import { foodImageWithFallback } from '../components/ui.js';
+import { foodImageWithFallback, brandLogo } from '../components/ui.js';
 
 export function renderLandingPage(root) {
   let cleanupThree = () => {};
@@ -15,10 +15,8 @@ export function renderLandingPage(root) {
       <header class="sticky top-0 z-30 backdrop-blur-md bg-light-surface/80 dark:bg-dark-surface/80 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <a href="#/" class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-md bg-gradient-to-br from-light-primary-container via-light-secondary-container to-light-tertiary-container dark:from-dark-primary-container dark:via-dark-secondary-container dark:to-dark-tertiary-container flex items-center justify-center border border-light-outline-variant/40">
-              ${icon('leaf', 'w-5 h-5 text-light-primary dark:text-dark-primary')}
-            </div>
-            <span class="font-headline text-title-md">Nutri Fact Analyser</span>
+            ${brandLogo('w-10 h-10')}
+            <span class="font-headline text-title-md font-semibold tracking-tight">Nutri Fact Analyser</span>
           </a>
           <div class="flex items-center gap-3">
             <button type="button" id="landing-theme-btn" class="w-11 h-11 rounded-full flex items-center justify-center hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container" aria-label="Toggle theme">

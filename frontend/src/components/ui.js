@@ -79,6 +79,18 @@ export function errorState({ title = 'Something went wrong', message, retryId = 
   `;
 }
 
+export function brandLogo(sizeClass = 'w-10 h-10') {
+  return `
+    <div class="${sizeClass} rounded-xl bg-gradient-to-br from-[#006948] via-[#0F766E] to-[#006398] text-white flex items-center justify-center shadow-sm ring-1 ring-black/10 dark:ring-white/15 shrink-0">
+      <svg class="w-[58%] h-[58%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
+        <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
+        <circle cx="17.5" cy="6.5" r="1.25" fill="currentColor" stroke="none" opacity="0.85"></circle>
+      </svg>
+    </div>
+  `;
+}
+
 export function foodImageWithFallback(src, alt, className = 'w-full h-56 object-cover', eager = false, options = {}) {
   const safeAlt = escapeHtml(alt || 'Food photograph');
   const resolved = resolveFoodImage(src, alt, options);
