@@ -146,7 +146,7 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
         (f) => `
       <article class="explore-card tilt-card group rounded-xl glass-panel overflow-hidden shadow-ambient flex flex-col">
         <div class="relative aspect-[4/3] overflow-hidden bg-light-surface-container dark:bg-dark-surface-container">
-          ${foodImageWithFallback(f.imageUrl, f.name, 'w-full h-full object-cover group-hover:scale-105')}
+          ${foodImageWithFallback(f.imageUrl, f.name, 'w-full h-full object-cover group-hover:scale-105', false, { isPackaged: Boolean(f.packaged), category: f.category })}
           <div class="absolute top-2.5 right-2.5">${sourceBadge(f.dataSource)}</div>
         </div>
         <div class="p-4 flex-1 flex flex-col justify-between gap-3">
@@ -158,7 +158,7 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
             <span>${formatNumber(f.caloriesPer100g)} kcal/100g</span>
             <span>P: ${formatNumber(f.proteinPer100g, 1)}g</span>
           </div>
-          <button type="button" data-analyze-food="${escapeHtml(f.name)}" data-food-id="${f.id || ''}" class="w-full min-h-[44px] rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container text-label-lg font-semibold hover:opacity-90">
+          <button type="button" data-analyze-food="${escapeHtml(f.name)}" data-food-id="${f.id || ''}" data-packaged="${Boolean(f.packaged)}" data-image="${escapeHtml(f.imageUrl || '')}" class="w-full min-h-[44px] rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container text-label-lg font-semibold hover:opacity-90">
             View Analysis
           </button>
         </div>
@@ -176,6 +176,8 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
             profileId: profile?.id,
             foodName: btn.dataset.analyzeFood,
             foodId: btn.dataset.foodId ? Number(btn.dataset.foodId) : null,
+            isPackaged: btn.dataset.packaged === 'true',
+            imageUrl: btn.dataset.image || null,
             servingGrams: 100,
           });
           setState({ currentAnalysis: analysis });

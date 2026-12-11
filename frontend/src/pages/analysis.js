@@ -47,7 +47,7 @@ export function renderAnalysisPage(root, navigate) {
           <div class="lg:col-span-7 space-y-6">
             <section class="rounded-xl glass-panel overflow-hidden shadow-ambient-lg">
               <div class="relative aspect-[16/10] overflow-hidden group bg-light-surface-container dark:bg-dark-surface-container">
-                ${foodImageWithFallback(analysis.imageUrl, analysis.foodName, 'w-full h-full object-cover group-hover:scale-105', true)}
+                ${foodImageWithFallback(analysis.imageUrl, analysis.foodName, 'w-full h-full object-cover group-hover:scale-105', true, { isPackaged, category: analysis.category })}
                 <div class="absolute top-3 left-3 flex flex-wrap gap-2">
                   ${sourceBadge(analysis.dataSource)}
                   ${isPackaged ? `<span class="px-2.5 py-0.5 rounded-full bg-light-secondary text-light-on-secondary text-label-sm font-semibold shadow-sm">Packaged Product</span>` : ''}
@@ -119,7 +119,7 @@ export function renderAnalysisPage(root, navigate) {
               </div>
               <div>
                 <p class="text-label-sm text-light-primary dark:text-dark-primary font-semibold">Explainable Food Health Score</p>
-                <h2 class="font-headline text-title-md">${score !== null && score !== undefined ? `${score} / 100 · Nutrient Density` : 'Insufficient Data'}</h2>
+                <h2 class="font-headline text-title-md">${score !== null && score !== undefined ? `${score} / 100 · Nutrient Density` : 'Insufficient data to calculate a reliable score.'}</h2>
                 <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">Educational indicator — not a medical safety guarantee.</p>
               </div>
             </section>

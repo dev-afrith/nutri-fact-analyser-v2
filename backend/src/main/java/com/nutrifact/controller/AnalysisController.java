@@ -79,13 +79,18 @@ public class AnalysisController {
                 allergyResponse
         );
 
+        String submittedImageUrl = body.get("imageUrl") != null ? String.valueOf(body.get("imageUrl")).trim() : null;
+        String resolvedImageUrl = (submittedImageUrl != null && !submittedImageUrl.isBlank())
+                ? submittedImageUrl
+                : (food != null ? food.getImageUrl() : null);
+
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("foodName", food != null ? food.getName() : foodName);
         res.put("category", food != null ? food.getCategory() : "Food");
-        res.put("brand", food != null ? food.getBrand() : null);
+        res.put("brand", food != null ? food.getBrand() : body.get("brand"));
         res.put("barcode", food != null ? food.getBarcode() : body.get("barcode"));
         res.put("isPackaged", Boolean.TRUE.equals(body.get("isPackaged")) || (food != null && food.isPackaged()));
-        res.put("imageUrl", food != null ? food.getImageUrl() : null);
+        res.put("imageUrl", resolvedImageUrl);
         res.put("servingGrams", servingGrams);
         res.put("dataSource", dataSource);
         res.put("nutrients", nutrients);

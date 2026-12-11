@@ -312,9 +312,17 @@ export function renderScannerPage(root, navigate) {
             .join('')}
         </div>
 
-        <div class="flex justify-end gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="scan-again-btn" class="min-h-[44px] px-4 py-2 rounded-full border border-light-outline-variant text-label-md inline-flex items-center gap-1.5">
+              ${icon('undo', 'w-4 h-4')} Scan Again
+            </button>
+            <button type="button" id="switch-manual-btn" class="min-h-[44px] px-4 py-2 rounded-full border border-light-outline-variant text-label-md inline-flex items-center gap-1.5">
+              ${icon('search', 'w-4 h-4')} Search Manually
+            </button>
+          </div>
           <button type="button" id="confirm-analyze-btn" class="min-h-[48px] px-7 py-2.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg font-semibold inline-flex items-center gap-2">
-            ${icon('check-circle', 'w-5 h-5')} Confirm & Analyse
+            ${icon('check-circle', 'w-5 h-5')} Confirm Food & Analyse
           </button>
         </div>
       </section>
@@ -412,6 +420,9 @@ export function renderScannerPage(root, navigate) {
         const res = await api.recognizeImage(fd);
         const items = (res.detectedFoods || []).map((f) => ({
           name: f.name,
+          brand: f.brand || null,
+          isPackaged: Boolean(f.isPackaged),
+          imageUrl: capturedPreviewUrl || null,
           quantity: f.suggestedGrams || 100,
           unit: 'g',
           category: f.category,
@@ -435,16 +446,34 @@ export function renderScannerPage(root, navigate) {
     root.querySelector('#url-scan-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const imageUrl = root.querySelector('#image-url-input').value.trim();
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Fetching & Identifying...';
       try {
+        capturedPreviewUrl = imageUrl;
         const res = await api.recognizeUrl(imageUrl);
-        detectedItems = (res.detectedFoods || [{ name: 'Unknown food', suggestedGrams: 100 }]).map((f) => ({
-          name: f.name,
-          quantity: f.suggestedGrams || 100,
-          unit: 'g',
-        }));
+        const foods = res.detectedFoods || [];
+        if (!foods.length) {
+          showToast('Could not identify food in that image URL. Enter the food name manually below.', 'warning');
+          detectedItems = [{ name: '', quantity: 100, unit: 'g', imageUrl }];
+        } else {
+          detectedItems = foods.map((f) => ({
+            name: f.name,
+            brand: f.brand || null,
+            isPackaged: Boolean(f.isPackaged),
+            imageUrl,
+            quantity: f.suggestedGrams || 100,
+            unit: 'g',
+            category: f.category,
+            uncertainty: f.uncertainty,
+          }));
+        }
         render();
       } catch (err) {
-        showToast(err.message || 'Could not fetch or identify URL. Try uploading the image.', 'error');
+        showToast(err.message || 'Could not fetch or identify URL. Try uploading the image or manual search.', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Fetch & Identify';
       }
     });
 
@@ -545,10 +574,10 @@ export function renderScannerPage(root, navigate) {
         box.innerHTML = items
           .map(
             (f) => `
-          <button type="button" data-pick-food="${escapeHtml(f.name)}" data-pick-id="${f.id || ''}" class="w-full text-left p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container hover:bg-light-primary-container/50 flex items-center justify-between">
+          <button type="button" data-pick-food="${escapeHtml(f.name)}" data-pick-id="${f.id || ''}" data-pick-packaged="${Boolean(f.packaged)}" data-pick-image="${escapeHtml(f.imageUrl || '')}" data-pick-brand="${escapeHtml(f.brand || '')}" class="w-full text-left p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container hover:bg-light-primary-container/50 flex items-center justify-between">
             <div>
               <p class="font-semibold text-body-md">${escapeHtml(f.name)}</p>
-              <p class="text-body-sm text-light-on-surface-variant">${escapeHtml(f.category || 'Food')} · ${escapeHtml(f.dataSource || 'Database reference')}</p>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${escapeHtml(f.category || 'Food')} · ${escapeHtml(f.dataSource || 'Database reference')}</p>
             </div>
             <span class="font-mono text-body-sm">${f.caloriesPer100g ?? '—'} kcal/100g</span>
           </button>`
@@ -556,7 +585,15 @@ export function renderScannerPage(root, navigate) {
           .join('');
         box.querySelectorAll('[data-pick-food]').forEach((b) => {
           b.addEventListener('click', () => {
-            detectedItems = [{ name: b.dataset.pickFood, foodId: b.dataset.pickId || null, quantity: 100, unit: 'g' }];
+            detectedItems = [{
+              name: b.dataset.pickFood,
+              foodId: b.dataset.pickId || null,
+              isPackaged: b.dataset.pickPackaged === 'true',
+              imageUrl: b.dataset.pickImage || null,
+              brand: b.dataset.pickBrand || null,
+              quantity: 100,
+              unit: 'g',
+            }];
             render();
           });
         });
@@ -591,6 +628,16 @@ export function renderScannerPage(root, navigate) {
       detectedItems.push({ name: '', quantity: 100, unit: 'g' });
       render();
     });
+    root.querySelector('#scan-again-btn')?.addEventListener('click', () => {
+      detectedItems = [];
+      capturedBlob = null;
+      capturedPreviewUrl = '';
+      render();
+    });
+    root.querySelector('#switch-manual-btn')?.addEventListener('click', () => {
+      activeTab = 'manual';
+      render();
+    });
     root.querySelector('#confirm-analyze-btn')?.addEventListener('click', async () => {
       const valid = detectedItems.filter((i) => i.name.trim());
       if (!valid.length) {
@@ -604,6 +651,9 @@ export function renderScannerPage(root, navigate) {
           profileId: profile?.id,
           foodName: primary.name.trim(),
           foodId: primary.foodId || null,
+          isPackaged: Boolean(primary.isPackaged),
+          imageUrl: primary.imageUrl || null,
+          brand: primary.brand || null,
           servingQuantity: primary.quantity,
           servingUnit: primary.unit,
           additionalItems: valid.slice(1),

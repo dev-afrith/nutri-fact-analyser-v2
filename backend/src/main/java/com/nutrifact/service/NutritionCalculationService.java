@@ -57,8 +57,12 @@ public class NutritionCalculationService {
     }
 
     public Integer computeExplainableHealthScore(Map<String, Double> n) {
-        if (n.get("caloriesKcal") == null && n.get("proteinG") == null) {
-            return null; // Insufficient information
+        if (n.get("caloriesKcal") == null || n.get("proteinG") == null
+                || n.get("carbsG") == null || n.get("fatG") == null) {
+            return null; // Insufficient macronutrient data
+        }
+        if (n.get("sugarG") == null && n.get("sodiumMg") == null && n.get("fibreG") == null) {
+            return null; // Insufficient risk/benefit data to calculate a reliable score
         }
         int score = 70;
         if (n.get("fibreG") != null && n.get("fibreG") >= 3.0) score += 10;

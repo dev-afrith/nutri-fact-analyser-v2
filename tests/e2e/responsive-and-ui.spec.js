@@ -56,6 +56,56 @@ test('Explore page loads all 18 food images with zero broken images', async ({ p
   await assertAllImagesLoaded(page);
 });
 
+test('Login page redesign renders split-screen, password toggle, and zero contrast violations in light & dark mode', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#login');
+  await expect(page.locator('h1')).toContainText('Welcome back');
+  await assertAllImagesLoaded(page);
+
+  // Password visibility toggle
+  await expect(page.locator('#password')).toHaveAttribute('type', 'password');
+  await page.click('#toggle-pw-btn');
+  await expect(page.locator('#password')).toHaveAttribute('type', 'text');
+
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((t) => {
+      if (t === 'dark') document.documentElement.classList.add('dark');
+      else document.documentElement.classList.remove('dark');
+    }, theme);
+    await page.waitForTimeout(200);
+    const axe = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+    expect(axe.violations).toEqual([]);
+  }
+});
+
+test('imageResolver separates packaged/processed products from natural food photos', async ({ page }) => {
+  await page.goto('/');
+  const results = await page.evaluate(async () => {
+    const { resolveFoodImage, PACKAGED_FALLBACK } = await import('/src/utils/imageResolver.js');
+    return {
+      fanta: resolveFoodImage(null, 'FANTA, SODA, ORANGE', { isPackaged: true }),
+      appleJuice: resolveFoodImage(null, 'Apple juice', { isPackaged: false }),
+      bananaChips: resolveFoodImage(null, 'Banana chips', { isPackaged: false }),
+      almondChoc: resolveFoodImage(null, 'Almond chocolate', { isPackaged: false }),
+      strawberryMilk: resolveFoodImage(null, 'Strawberry milk', { isPackaged: false }),
+      mangoIceCream: resolveFoodImage(null, 'Mango ice cream', { isPackaged: false }),
+      naturalOrange: resolveFoodImage(null, 'Orange', { isPackaged: false }),
+      naturalBanana: resolveFoodImage(null, 'Banana', { isPackaged: false }),
+      submittedUrl: resolveFoodImage('https://example.com/coke.jpg', 'Coca-Cola', { isPackaged: true }),
+      expectedPkgFallback: PACKAGED_FALLBACK,
+    };
+  });
+  expect(results.fanta).toBe(results.expectedPkgFallback);
+  expect(results.appleJuice).toBe(results.expectedPkgFallback);
+  expect(results.bananaChips).toBe(results.expectedPkgFallback);
+  expect(results.almondChoc).toBe(results.expectedPkgFallback);
+  expect(results.strawberryMilk).toBe(results.expectedPkgFallback);
+  expect(results.mangoIceCream).toBe(results.expectedPkgFallback);
+  expect(results.naturalOrange).toBe('/images/foods/orange.jpg');
+  expect(results.naturalBanana).toBe('/images/foods/banana.jpg');
+  expect(results.submittedUrl).toBe('https://example.com/coke.jpg');
+});
+
 test('Reduced motion renders static fallbacks cleanly', async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();

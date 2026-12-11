@@ -25,34 +25,56 @@ const LOCAL_FOOD_MAP = [
   { keywords: ['cucumber'], path: '/images/foods/cucumber.jpg' },
   { keywords: ['broccoli'], path: '/images/foods/broccoli.jpg' },
   { keywords: ['rice'], path: '/images/foods/rice.jpg' },
-  { keywords: ['oat'], path: '/images/foods/oats.jpg' },
+  { keywords: ['oats', 'oatmeal'], path: '/images/foods/oats.jpg' },
   { keywords: ['quinoa'], path: '/images/foods/quinoa.jpg' },
   { keywords: ['curd', 'yogurt', 'dahi'], path: '/images/foods/curd.jpg' },
   { keywords: ['milk'], path: '/images/foods/milk.jpg' },
-  { keywords: ['egg'], path: '/images/foods/eggs.jpg' },
-  { keywords: ['almond', 'nut'], path: '/images/foods/almonds.jpg' },
+  { keywords: ['egg', 'eggs'], path: '/images/foods/eggs.jpg' },
+  { keywords: ['almond', 'almonds'], path: '/images/foods/almonds.jpg' },
 ];
 
+const PROCESSED_OR_PACKAGED_REGEX =
+  /\b(juice|soda|cola|coca|fanta|sprite|pepsi|lemonade|drink|beverage|chips|chocolate|milkshake|ice\s*cream|biscuit|cookie|candy|bar|syrup|jam|spread|sauce|cracker|cake|pastry|noodles|cereal|branded|nutella|butter|snack|(?:strawberry|chocolate|banana|mango|almond|soy|oat|flavoured)\s+milk)\b/i;
+
 export const NEUTRAL_FALLBACK = '/images/fallbacks/food-placeholder.svg';
+export const PACKAGED_FALLBACK = '/images/fallbacks/packaged-placeholder.svg';
 
 /**
- * Centralized image resolution:
- * 1. Valid user-uploaded / captured image (blob:, data:image/, /api/)
- * 2. Valid API-provided product image URL (https://...)
- * 3. Matching local food photograph (/images/foods/*.jpg)
- * 4. Neutral botanical placeholder (/images/fallbacks/food-placeholder.svg)
+ * Centralized category-aware image resolution:
+ * 1. Valid user-uploaded / captured / submitted URL image (blob:, data:image/, https://, /images/)
+ * 2. If packaged/processed/beverage and no API product image: neutral packaged-product placeholder
+ *    (NEVER substitutes a raw ingredient photo like orange for Fanta Orange or almond for Almond Chocolate)
+ * 3. For natural foods & cooked dishes: word-boundary matching against verified local food photographs
+ * 4. Neutral botanical placeholder
  */
-export function resolveFoodImage(apiOrUserUrl, foodName = '') {
+export function resolveFoodImage(apiOrUserUrl, foodName = '', options = {}) {
   if (apiOrUserUrl && typeof apiOrUserUrl === 'string') {
     const trimmed = apiOrUserUrl.trim();
-    if (trimmed.startsWith('blob:') || trimmed.startsWith('data:image/') || trimmed.startsWith('/images/') || trimmed.startsWith('https://')) {
+    if (
+      trimmed.startsWith('blob:') ||
+      trimmed.startsWith('data:image/') ||
+      trimmed.startsWith('/images/') ||
+      trimmed.startsWith('https://')
+    ) {
       return trimmed;
     }
   }
 
-  const lower = String(foodName || '').toLowerCase();
+  const name = String(foodName || '');
+  const isPackagedOrProcessed =
+    Boolean(options.isPackaged) ||
+    String(options.category || '').toLowerCase() === 'packaged' ||
+    PROCESSED_OR_PACKAGED_REGEX.test(name);
+
+  if (isPackagedOrProcessed) {
+    return PACKAGED_FALLBACK;
+  }
+
+  const lower = name.toLowerCase();
   if (lower) {
-    const match = LOCAL_FOOD_MAP.find((entry) => entry.keywords.some((kw) => lower.includes(kw)));
+    const match = LOCAL_FOOD_MAP.find((entry) =>
+      entry.keywords.some((kw) => new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(lower))
+    );
     if (match) return match.path;
   }
 

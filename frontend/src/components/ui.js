@@ -1,6 +1,6 @@
 import { icon } from '../utils/icons.js';
 import { escapeHtml } from '../utils/a11y.js';
-import { resolveFoodImage, NEUTRAL_FALLBACK } from '../utils/imageResolver.js';
+import { resolveFoodImage, NEUTRAL_FALLBACK, PACKAGED_FALLBACK } from '../utils/imageResolver.js';
 
 export function suitabilityBadge(status) {
   const map = {
@@ -79,9 +79,10 @@ export function errorState({ title = 'Something went wrong', message, retryId = 
   `;
 }
 
-export function foodImageWithFallback(src, alt, className = 'w-full h-56 object-cover', eager = false) {
+export function foodImageWithFallback(src, alt, className = 'w-full h-56 object-cover', eager = false, options = {}) {
   const safeAlt = escapeHtml(alt || 'Food photograph');
-  const resolved = resolveFoodImage(src, alt);
+  const resolved = resolveFoodImage(src, alt, options);
+  const fallback = options.isPackaged ? PACKAGED_FALLBACK : NEUTRAL_FALLBACK;
   const loadingAttr = eager ? 'eager' : 'lazy';
-  return `<img src="${escapeHtml(resolved)}" alt="${safeAlt}" loading="${loadingAttr}" decoding="async" class="${className} transition-transform duration-500 ease-out" onerror="if(!this.dataset.fallbackApplied){this.dataset.fallbackApplied='1';this.src='${NEUTRAL_FALLBACK}';}" />`;
+  return `<img src="${escapeHtml(resolved)}" alt="${safeAlt}" loading="${loadingAttr}" decoding="async" class="${className} transition-transform duration-500 ease-out" onerror="if(!this.dataset.fallbackApplied){this.dataset.fallbackApplied='1';this.src='${fallback}';}" />`;
 }

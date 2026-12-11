@@ -1,20 +1,22 @@
 # Nutri Fact Analyser — Task Tracker
 
-**Current Phase:** V4 Theme Correction & UI Refinement Complete
+**Current Phase:** V5 Master Correction & UI Upgrade Complete & Running
 
 ## Completed
-- [x] **V4 Contrast & Theme Audit:** Ran `@axe-core/playwright` across all 11 routes in both Light and Dark themes (22 checks), identifying 36 contrast violations across 8 route-theme combinations.
-- [x] **Root Causes Resolved:**
-  - Global dark-mode form input styling (`input, select, textarea`) in `main.css` overriding `@tailwindcss/forms` white background.
-  - Theme-aware CSS variables (`--bp-calories`, `--bp-alternatives`, `--bp-moderation`, `--bp-concern`, `--bp-input-*`, `--bp-on-surface-variant`) for WCAG 2.2 AA contrast in both Light and Dark themes.
-  - Updated `explore.js` category badges to `*-on-*-container` tokens, replaced `text-light-outline` on readable text with `text-light-on-surface-variant dark:text-dark-on-surface-variant`, and tuned GSAP stagger timing (`0.92 -> 1`, `220ms`).
-  - Dynamic Chart.js legend, tick, and grid colors in `analysis.js` and `alternatives.js`.
+- [x] **Bug 1 & Bug 2 Root Causes Fixed:**
+  - `imageResolver.js` now separates packaged/processed foods & beverages from natural foods (`packaged-placeholder.svg` fallback instead of raw ingredient photos like orange for Fanta Orange or almond for Almond Chocolate).
+  - `ExternalFoodIntegrationService.java` ranks USDA results by query token overlap (preventing `"Coca-Cola"` from matching `"Minute Maid Lemonade"`), enriches branded/packaged USDA items with validated Open Food Facts product images (cached), and handles safe public HTTP->HTTPS redirects for URL scanning.
+  - `scanner.js` & `AnalysisController.java` preserve submitted `imageUrl` and `isPackaged`/`brand` through confirmation and analysis, with `Scan Again` and `Search Manually` controls.
+  - `NutritionCalculationService.java` returns `null` health score when core macronutrients or risk/benefit nutrients are missing, displaying `"Insufficient data to calculate a reliable score."` instead of `70/100`.
+- [x] **Login & Registration Redesign (`login.js`):** Split-screen editorial botanical showcase (dominant Idli hero + overlapping Guava & Avocado accent cards) + glassmorphic auth card with icon inputs, password visibility toggle, official Google Sign-In, and mobile layout.
+- [x] **Live API Verification:**
+  - `GET /api/foods/search?q=Fanta` -> `FANTA, SODA, ORANGE` (`packaged=True`, real Fanta Open Food Facts image).
+  - `GET /api/foods/search?q=Coca-Cola` -> `COCA-COLA, COLA` (`packaged=True`, real Coca-Cola Open Food Facts image).
+  - `POST /api/scan/recognize-url` (Bing Coca-Cola URL) -> Live Gemini (`gemini-3.5-flash-lite`) returned `Coca-Cola Cherry`, `brand: Coca-Cola`, `isPackaged: true`.
 - [x] **Final Verification:**
-  - `axe-core` WCAG `color-contrast` across all 22 route-theme combinations: **0 violations**.
-  - `frontend` `npm run build`: Passed.
-  - `backend` `mvn test`: **6 passed, 0 failed**.
-  - `tests` `npx playwright test`: **7 passed, 0 failed** (including automated `axe-core` light/dark checks).
+  - `frontend` `npm run build`: Passed in `3.58s`.
+  - `backend` `mvn test`: **7 passed, 0 failed**.
+  - `tests` `npx playwright test`: **9 passed, 0 failed** (`21.9s`), including `imageResolver` packaged-vs-natural tests and `axe-core` WCAG contrast checks (0 violations).
 
 ## Remaining Limitations
 - SMTP email (`MAIL_*`) remains intentionally unconfigured.
-- Gemini AI image recognition (`/api/scan/recognize`) uses `gemini-3.5-flash-lite` with `503` retry and Manual Search/Barcode/OCR fallback.

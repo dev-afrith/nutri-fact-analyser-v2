@@ -81,4 +81,19 @@ class NutritionAndSuitabilityTest {
         var res = suitability.evaluate("Sweet Mango", "", null, n, p, "NO");
         assertEquals("MODERATION", res.status());
     }
+
+    @Test
+    void incompleteNutrientsReturnNullHealthScore() {
+        Map<String, Double> incomplete = new java.util.HashMap<>();
+        incomplete.put("caloriesKcal", 45.0);
+        incomplete.put("proteinG", null);
+        incomplete.put("carbsG", 11.0);
+        incomplete.put("fatG", null);
+        assertNull(nutritionCalc.computeExplainableHealthScore(incomplete));
+
+        Map<String, Double> complete = Map.of(
+                "caloriesKcal", 89.0, "proteinG", 1.1, "carbsG", 22.8,
+                "fatG", 0.3, "sugarG", 12.2, "fibreG", 2.6);
+        assertNotNull(nutritionCalc.computeExplainableHealthScore(complete));
+    }
 }

@@ -48,6 +48,7 @@ import {
   Leaf,
   Package,
   Utensils,
+  Mail,
 } from 'lucide';
 
 const ICONS = {
@@ -100,6 +101,7 @@ const ICONS = {
   leaf: Leaf,
   package: Package,
   utensils: Utensils,
+  mail: Mail,
 };
 
 function renderIconNode(node) {
