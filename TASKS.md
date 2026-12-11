@@ -1,26 +1,19 @@
 # Nutri Fact Analyser — Task Tracker
 
-**Current Phase:** Phase 1 — Frontend Foundation
+**Current Phase:** Phase 8 — Testing & Verification
 
 ## Completed
-- [x] Phase 0: Workspace, Stitch designs (27 screens + design system), and environment audited (Java 24, Node 24.12, npm 11.6.2, Git 2.53, MySQL 8.0.45 running on 3306).
-- [x] Phase 0: Git initialized, `.gitignore`, `.env.example`, `AGENTS.md`, `REQUIREMENTS.md`, `DESIGN.md`, `TASKS.md` created.
+- [x] Phase 0: Workspace, Stitch designs, and dev environment audited; Git, `.gitignore`, `.env.example`, and shared docs created.
+- [x] Phase 1–2: Vite + local Tailwind CSS + Botanical Precision tokens + Lucide Icons + all 11 responsive pages built (`npm run build` passed).
+- [x] Phase 3–5: Spring Boot 3.4.5 backend, Flyway MySQL migrations (`V1__init_schema.sql`, `V2__seed_indian_and_natural_foods.sql`), JWT auth, Health Calculations, Suitability Rules, Alternative Engine, Gemini/USDA/Open Food Facts/OCR integrations implemented.
+- [x] Phase 6: Three.js 3D landing hero, 3D interactive hydration bottle, and GSAP stagger/counter animations implemented.
+- [x] Phase 7: Frontend wired to Spring Boot REST API + PWA manifest & service worker configured.
+- [x] Phase 9 (partial): Windows startup/stop scripts (`scripts/start-dev.cmd`, `scripts/stop-dev.cmd`) created.
 
 ## In Progress
-- [ ] Phase 1: Initialize Vite + local Tailwind CSS + Botanical Precision tokens + Lucide + Three.js + GSAP + Chart.js + Tesseract.js + ZXing.
-- [ ] Phase 1: Build reusable UI components, global navigation shell (Desktop/Tablet/Mobile), theme manager, and client-side router.
-
-## Pending
-- [ ] Phase 2: Implement all responsive pages matching Stitch designs.
-- [ ] Phase 3: Spring Boot backend + Flyway MySQL schema + Auth + Health Profiles + Hydration + History.
-- [ ] Phase 4: 9-mode Food Scanning + Gemini AI + USDA + Open Food Facts.
-- [ ] Phase 5: Personalized Suitability + Alternative Recommendation Engine.
-- [ ] Phase 6: Three.js 3D Landing Hero, 3D Hydration Bottle, GSAP Motion System.
-- [ ] Phase 7: Full Backend-Frontend Integration + PWA + Asset Optimization.
-- [ ] Phase 8: JUnit/Integration/Playwright/Responsive/Theme/API Failure Testing.
-- [ ] Phase 9: Startup scripts & Final Delivery.
+- [ ] Phase 8: Running JUnit + Spring Boot integration tests (`mvn test`), Playwright browser/responsive tests, and live MySQL verification.
 
 ## Known Blockers / Pending Credentials
-- MySQL `root` password needed to create `nutri_fact_analyser` database and run live backend tests.
+- MySQL `root` password needed to create/connect to `nutri_fact_analyser` database and run live backend against MySQL 8.
 - `GEMINI_API_KEY` needed for live Gemini AI food recognition tests.
-- `USDA_API_KEY` (optional, can default to `DEMO_KEY` with rate limits).
+- `USDA_API_KEY` (defaults to `DEMO_KEY`).
