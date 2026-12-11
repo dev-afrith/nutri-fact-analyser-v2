@@ -138,13 +138,16 @@ export function renderAlternativesPage(root, navigate) {
 
     const contentHtml = `
       <div class="space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="rounded-xl bg-gradient-to-r from-alternatives-container via-light-primary-container/60 to-light-tertiary-container/40 dark:from-teal-950/50 dark:via-dark-primary-container/30 dark:to-dark-tertiary-container/30 border border-alternatives/20 p-5 sm:p-6 shadow-ambient flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <a href="#analysis" class="inline-flex items-center gap-1.5 text-label-md text-light-primary dark:text-dark-primary mb-1">${icon('arrow-left', 'w-4 h-4')} Back to Analysis</a>
+            <a href="#analysis" class="inline-flex items-center gap-1.5 text-label-md text-alternatives dark:text-teal-300 font-semibold mb-1">${icon('arrow-left', 'w-4 h-4')} Back to Analysis</a>
             <h1 class="font-headline text-headline-lg">Alternatives for ${escapeHtml(analysis.foodName)}</h1>
             <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               Matched for comparable nutrients while respecting ${escapeHtml(profile?.fullName || 'your')}'s health conditions, allergies, and preferences.
             </p>
+          </div>
+          <div class="w-24 h-20 rounded-lg overflow-hidden shrink-0 shadow-sm border border-white/50">
+            ${foodImageWithFallback(analysis.imageUrl, analysis.foodName, 'w-full h-full object-cover', true)}
           </div>
         </div>
         ${bodyHtml}

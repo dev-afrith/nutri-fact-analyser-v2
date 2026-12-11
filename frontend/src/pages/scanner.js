@@ -107,7 +107,7 @@ export function renderScannerPage(root, navigate) {
         </div>
 
         <!-- Scanner Stage -->
-        <section id="scanner-stage" class="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-5 shadow-ambient space-y-5">
+        <section id="scanner-stage" class="rounded-xl bg-gradient-to-br from-light-secondary-container/50 via-light-surface-container-lowest to-light-primary-container/40 dark:from-dark-secondary-container/30 dark:via-dark-surface-container-low dark:to-dark-primary-container/25 border border-light-secondary/20 dark:border-dark-secondary/25 p-5 shadow-ambient-lg space-y-5">
           ${renderActiveTabContent()}
         </section>
 

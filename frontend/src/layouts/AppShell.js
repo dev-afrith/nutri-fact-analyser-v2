@@ -29,9 +29,20 @@ export function renderAppShell({ activeRoute, contentHtml, rightSidebarHtml = ''
       </div>`
     : '';
 
+  const meshClass = {
+    home: 'mesh-home',
+    explore: 'mesh-explore',
+    scanner: 'mesh-scanner',
+    analysis: 'mesh-analysis',
+    alternatives: 'mesh-alternatives',
+    history: 'mesh-history',
+    profile: 'mesh-profile',
+    settings: 'mesh-profile',
+  }[activeRoute] || 'mesh-home';
+
   return `
     ${offlineBanner}
-    <div class="min-h-screen flex flex-col md:flex-row bg-light-surface dark:bg-dark-surface">
+    <div class="min-h-screen flex flex-col md:flex-row bg-light-surface dark:bg-dark-surface ${meshClass}">
       <!-- Desktop / Tablet Left Navigation Rail -->
       <aside class="hidden md:flex md:w-20 lg:w-64 shrink-0 border-r border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low/95 backdrop-blur-md px-3 lg:px-5 py-6 flex-col justify-between sticky top-0 h-screen">
         <div class="flex flex-col gap-6">

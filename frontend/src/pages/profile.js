@@ -13,14 +13,14 @@ export function renderProfilePage(root, navigate) {
   function render() {
     const contentHtml = `
       <div class="space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="rounded-xl bg-gradient-to-r from-light-tertiary-container/60 via-light-surface-container-lowest to-alternatives-container/60 dark:from-dark-tertiary-container/35 dark:via-dark-surface-container-low dark:to-teal-950/35 border border-light-tertiary/20 p-5 sm:p-6 shadow-ambient flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 class="font-headline text-headline-lg">Health & Family Profiles</h1>
             <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               Each family member has isolated conditions, allergies, hydration logs, and scan history.
             </p>
           </div>
-          <a href="#onboarding" class="min-h-[44px] px-5 py-2.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg font-semibold inline-flex items-center gap-2">
+          <a href="#onboarding" class="min-h-[44px] px-5 py-2.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg font-semibold inline-flex items-center gap-2 shadow-sm">
             ${icon('plus', 'w-4 h-4')} Add Family Member
           </a>
         </div>

@@ -36,159 +36,165 @@ export function renderAnalysisPage(root, navigate) {
     const pct = analysis.dailyPercentages || {};
     const isPackaged = Boolean(analysis.isPackaged);
 
+    const score = analysis.healthScore;
+    const scoreOffset = score !== null && score !== undefined ? Math.round(188 - (score / 100) * 188) : 188;
+
     const contentHtml = `
       <div class="space-y-6">
-        <!-- Header & Food Identity -->
-        <section class="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 overflow-hidden shadow-ambient">
-          <div class="grid grid-cols-1 md:grid-cols-12">
-            <div class="md:col-span-5 relative min-h-[240px] overflow-hidden group bg-light-surface-container dark:bg-dark-surface-container">
-              ${foodImageWithFallback(analysis.imageUrl, analysis.foodName, 'w-full h-full object-cover group-hover:scale-105', true)}
-              <div class="absolute top-3 left-3">${sourceBadge(analysis.dataSource)}</div>
-            </div>
-            <div class="md:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-4">
-              <div class="space-y-2">
-                <div class="flex flex-wrap items-center gap-2">
-                  ${suitabilityBadge(analysis.suitabilityStatus)}
-                  ${isPackaged ? `<span class="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container text-label-sm">Packaged Product</span>` : ''}
+        <!-- Stitch Two-Column Editorial Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left Column: Food Hero + Macronutrients -->
+          <div class="lg:col-span-7 space-y-6">
+            <section class="rounded-xl glass-panel overflow-hidden shadow-ambient-lg">
+              <div class="relative aspect-[16/10] overflow-hidden group bg-light-surface-container dark:bg-dark-surface-container">
+                ${foodImageWithFallback(analysis.imageUrl, analysis.foodName, 'w-full h-full object-cover group-hover:scale-105', true)}
+                <div class="absolute top-3 left-3 flex flex-wrap gap-2">
+                  ${sourceBadge(analysis.dataSource)}
+                  ${isPackaged ? `<span class="px-2.5 py-0.5 rounded-full bg-light-secondary text-light-on-secondary text-label-sm font-semibold shadow-sm">Packaged Product</span>` : ''}
                 </div>
-                <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">${escapeHtml(analysis.foodName)}</h1>
-                ${analysis.brand ? `<p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Brand: ${escapeHtml(analysis.brand)} ${analysis.barcode ? `· <span class="font-mono">${escapeHtml(analysis.barcode)}</span>` : ''}</p>` : ''}
-                <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">${escapeHtml(analysis.suitabilityReason || '')}</p>
               </div>
-
-              <!-- Serving Size Calculator -->
-              <form id="serving-calc-form" class="flex flex-wrap items-end gap-3 pt-3 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+              <div class="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-light-primary-container/35 via-light-surface-container-lowest to-light-secondary-container/35 dark:from-dark-primary-container/25 dark:via-dark-surface-container-low dark:to-dark-secondary-container/25">
                 <div>
-                  <label for="serving-grams-input" class="block text-label-sm mb-1">Serving Quantity (g / ml)</label>
-                  <input id="serving-grams-input" type="number" min="1" max="5000" step="1" value="${analysis.servingGrams || 100}" class="w-32 min-h-[44px] rounded-DEFAULT font-mono tabular-nums border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container" />
+                  <p class="text-label-md text-light-primary dark:text-dark-primary font-semibold">${escapeHtml(analysis.category || 'Food Analysis')}</p>
+                  <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">${escapeHtml(analysis.foodName)}</h1>
+                  ${analysis.brand ? `<p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Brand: ${escapeHtml(analysis.brand)} ${analysis.barcode ? `· <span class="font-mono">${escapeHtml(analysis.barcode)}</span>` : ''}</p>` : ''}
                 </div>
-                <button type="submit" class="min-h-[44px] px-5 py-2 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container text-label-md font-semibold">
-                  Recalculate
-                </button>
-                <button type="button" id="save-analysis-btn" class="min-h-[44px] px-5 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-semibold inline-flex items-center gap-2 ml-auto">
-                  ${icon('bookmark', 'w-4 h-4')} Save Analysis
-                </button>
-              </form>
-            </div>
-          </div>
-        </section>
+                <form id="serving-calc-form" class="flex items-center gap-2">
+                  <label for="serving-grams-input" class="sr-only">Serving Quantity (g / ml)</label>
+                  <input id="serving-grams-input" type="number" min="1" max="5000" step="1" value="${analysis.servingGrams || 100}" class="w-24 min-h-[44px] rounded-full text-center font-mono tabular-nums border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container" />
+                  <span class="text-body-sm font-mono">g</span>
+                  <button type="submit" class="min-h-[44px] px-4 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container text-label-md font-semibold">Update</button>
+                  <button type="button" id="save-analysis-btn" class="min-h-[44px] px-4 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-semibold inline-flex items-center gap-1.5 shadow-sm">
+                    ${icon('bookmark', 'w-4 h-4')} Save
+                  </button>
+                </form>
+              </div>
+            </section>
 
-        <!-- Contextual Allergy Confirmation -->
-        <section aria-labelledby="allergy-q-heading" class="rounded-xl bg-concern-container/40 dark:bg-rose-950/30 border border-concern/30 p-5 space-y-3">
-          <div class="flex items-start gap-3">
-            ${icon('shield-alert', 'w-6 h-6 text-concern shrink-0 mt-0.5')}
-            <div class="flex-1 space-y-2">
+            <!-- Macronutrients & Daily Value (Colourful Pastel Cards) -->
+            <section class="rounded-xl glass-panel p-5 sm:p-6 shadow-ambient space-y-5">
+              <div class="flex items-center justify-between">
+                <h2 class="font-headline text-headline-sm">Macronutrients & Daily Value</h2>
+                <span class="font-mono text-title-md font-bold text-calories tabular-nums">${formatNumber(n.caloriesKcal)} kcal</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+                <div class="sm:col-span-5 h-48 flex items-center justify-center">
+                  <canvas id="macro-doughnut-chart" aria-label="Macronutrient distribution chart"></canvas>
+                </div>
+                <div class="sm:col-span-7 grid grid-cols-2 gap-3">
+                  <div class="p-3.5 rounded-lg bg-light-secondary-container/80 dark:bg-dark-secondary-container/45 border border-light-secondary/15">
+                    <p class="text-label-sm text-light-on-secondary-container dark:text-dark-on-secondary-container">Carbohydrates</p>
+                    <p class="font-mono text-headline-sm font-bold tabular-nums text-light-secondary dark:text-dark-secondary">${formatNumber(n.carbsG, 1)}g</p>
+                    <p class="text-body-sm opacity-80">${pct.carbs ?? '—'}% DV</p>
+                  </div>
+                  <div class="p-3.5 rounded-lg bg-light-primary-container/80 dark:bg-dark-primary-container/45 border border-light-primary/15">
+                    <p class="text-label-sm text-light-on-primary-container dark:text-dark-on-primary-container">Protein</p>
+                    <p class="font-mono text-headline-sm font-bold tabular-nums text-light-primary dark:text-dark-primary">${formatNumber(n.proteinG, 1)}g</p>
+                    <p class="text-body-sm opacity-80">${pct.protein ?? '—'}% DV</p>
+                  </div>
+                  <div class="p-3.5 rounded-lg bg-alternatives-container dark:bg-teal-950/45 border border-alternatives/15">
+                    <p class="text-label-sm text-on-alternatives-container dark:text-teal-200">Dietary Fibre</p>
+                    <p class="font-mono text-headline-sm font-bold tabular-nums text-alternatives dark:text-teal-300">${formatNumber(n.fibreG, 1)}g</p>
+                    <p class="text-body-sm opacity-80">Digestive support</p>
+                  </div>
+                  <div class="p-3.5 rounded-lg bg-moderation-container dark:bg-amber-950/45 border border-moderation/15">
+                    <p class="text-label-sm text-on-moderation-container dark:text-amber-200">Sugar · Fat</p>
+                    <p class="font-mono text-title-md font-bold tabular-nums text-moderation dark:text-amber-300">${formatNumber(n.sugarG, 1)}g · ${formatNumber(n.fatG, 1)}g</p>
+                    <p class="text-body-sm opacity-80">${pct.fat ?? '—'}% Fat DV</p>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right Column: Health Score Ring + Allergy Safety + Benefits/Concerns -->
+          <div class="lg:col-span-5 space-y-6">
+            <section class="rounded-xl bg-gradient-to-br from-light-primary-container/60 via-light-surface-container-lowest to-light-surface-container-lowest dark:from-dark-primary-container/35 dark:via-dark-surface-container-low dark:to-dark-surface-container-low border border-light-primary/20 p-5 shadow-ambient flex items-center gap-4">
+              <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
+                <svg viewBox="0 0 72 72" class="w-16 h-16 -rotate-90" aria-hidden="true">
+                  <circle cx="36" cy="36" r="30" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="6" class="text-light-primary dark:text-dark-primary"/>
+                  <circle cx="36" cy="36" r="30" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="188" stroke-dashoffset="${scoreOffset}" class="text-light-primary dark:text-dark-primary"/>
+                </svg>
+                <span class="absolute font-mono text-title-md font-bold tabular-nums">${score ?? '—'}</span>
+              </div>
+              <div>
+                <p class="text-label-sm text-light-primary dark:text-dark-primary font-semibold">Explainable Food Health Score</p>
+                <h2 class="font-headline text-title-md">${score !== null && score !== undefined ? `${score} / 100 · Nutrient Density` : 'Insufficient Data'}</h2>
+                <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">Educational indicator — not a medical safety guarantee.</p>
+              </div>
+            </section>
+
+            <!-- Contextual Allergy Confirmation -->
+            <section aria-labelledby="allergy-q-heading" class="rounded-xl bg-concern-container/45 dark:bg-rose-950/35 border border-concern/30 p-5 space-y-3 shadow-ambient">
+              <p class="text-label-sm text-concern font-semibold uppercase tracking-wide">Personalized Safety Check</p>
               <h2 id="allergy-q-heading" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
                 Are you allergic to ${escapeHtml(analysis.foodName)}?
               </h2>
-              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Confirming helps us check safety restrictions accurately. Absence of a reported allergy does not guarantee medical safety for other conditions.
-              </p>
-              <div class="flex flex-wrap gap-2 pt-1">
+              <div class="flex flex-wrap gap-2">
                 ${[
-                  { id: 'YES', label: 'Yes, I am allergic' },
+                  { id: 'YES', label: 'Yes' },
                   { id: 'NO', label: 'No' },
                   { id: 'NOT_SURE', label: 'Not sure' },
                 ]
                   .map(
                     (opt) => `
-                  <button type="button" data-allergy-ans="${opt.id}" class="min-h-[44px] px-4 py-2 rounded-full text-label-md font-semibold border transition-colors ${
+                  <button type="button" data-allergy-ans="${opt.id}" class="min-h-[42px] px-4 py-1.5 rounded-full text-label-md font-semibold border transition-colors ${
                       allergyResponse === opt.id
-                        ? 'bg-concern text-on-concern border-transparent'
+                        ? 'bg-concern text-on-concern border-transparent shadow-sm'
                         : 'bg-light-surface-container-lowest dark:bg-dark-surface-container border-light-outline-variant dark:border-dark-outline-variant'
                     }">${opt.label}</button>`
                   )
                   .join('')}
               </div>
-            </div>
+              <div class="p-3.5 rounded-lg bg-light-surface-container-lowest/85 dark:bg-dark-surface-container/85 space-y-1.5">
+                <div>${suitabilityBadge(analysis.suitabilityStatus)}</div>
+                <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${escapeHtml(analysis.suitabilityReason || '')}</p>
+              </div>
+            </section>
+
+            <!-- Benefits & Concerns + Alternatives CTA -->
+            <section class="rounded-xl glass-panel p-5 shadow-ambient space-y-4">
+              <div class="space-y-2">
+                <h3 class="text-label-md text-light-primary dark:text-dark-primary font-semibold">Health Benefits</h3>
+                <ul class="text-body-sm space-y-1 list-disc list-inside text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  ${(analysis.benefits || ['Provides natural energy and dietary nutrients']).map((b) => `<li>${escapeHtml(b)}</li>`).join('')}
+                </ul>
+                ${
+                  analysis.concerns?.length
+                    ? `<h3 class="text-label-md text-concern font-semibold pt-2">Potential Concerns</h3>
+                       <ul class="text-body-sm space-y-1 list-disc list-inside text-on-concern-container dark:text-rose-200">
+                         ${analysis.concerns.map((c) => `<li>${escapeHtml(c)}</li>`).join('')}
+                       </ul>`
+                    : ''
+                }
+              </div>
+              <button type="button" id="find-alternatives-btn" class="magnetic-btn w-full min-h-[48px] px-5 py-3 rounded-full bg-alternatives text-on-alternatives text-label-lg font-semibold inline-flex items-center justify-center gap-2 hover:opacity-95 shadow-ambient">
+                ${icon('swap', 'w-5 h-5')}
+                <span>Find Personalized Alternatives</span>
+              </button>
+            </section>
           </div>
-        </section>
-
-        <!-- Macro Summary + Chart.js + Explainable Health Score -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <section class="lg:col-span-7 rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 p-5 shadow-ambient space-y-4">
-            <h2 class="font-headline text-headline-sm">Macronutrient Breakdown</h2>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div class="p-3 rounded-md bg-calories-container dark:bg-orange-950/40">
-                <p class="text-label-sm text-on-calories-container dark:text-orange-200">Calories</p>
-                <p class="font-mono text-headline-sm tabular-nums text-calories dark:text-orange-300">${formatNumber(n.caloriesKcal)}</p>
-                <p class="text-body-sm text-on-calories-container/80 dark:text-orange-200/80">kcal (${pct.calories ?? '—'}%)</p>
-              </div>
-              <div class="p-3 rounded-md bg-light-primary-container dark:bg-dark-primary-container/50">
-                <p class="text-label-sm text-light-on-primary-container dark:text-dark-on-primary-container">Protein</p>
-                <p class="font-mono text-headline-sm tabular-nums text-light-primary dark:text-dark-primary">${formatNumber(n.proteinG, 1)}g</p>
-                <p class="text-body-sm opacity-80">${pct.protein ?? '—'}% DV</p>
-              </div>
-              <div class="p-3 rounded-md bg-light-secondary-container dark:bg-dark-secondary-container/50">
-                <p class="text-label-sm text-light-on-secondary-container dark:text-dark-on-secondary-container">Carbs</p>
-                <p class="font-mono text-headline-sm tabular-nums text-light-secondary dark:text-dark-secondary">${formatNumber(n.carbsG, 1)}g</p>
-                <p class="text-body-sm opacity-80">${pct.carbs ?? '—'}% DV</p>
-              </div>
-              <div class="p-3 rounded-md bg-light-tertiary-container dark:bg-dark-tertiary-container/50">
-                <p class="text-label-sm text-light-on-tertiary-container dark:text-dark-on-tertiary-container">Fat</p>
-                <p class="font-mono text-headline-sm tabular-nums text-light-tertiary dark:text-dark-tertiary">${formatNumber(n.fatG, 1)}g</p>
-                <p class="text-body-sm opacity-80">${pct.fat ?? '—'}% DV</p>
-              </div>
-            </div>
-            <div class="h-56 flex items-center justify-center">
-              <canvas id="macro-doughnut-chart" aria-label="Macronutrient distribution chart"></canvas>
-            </div>
-          </section>
-
-          <section class="lg:col-span-5 rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 p-5 shadow-ambient flex flex-col justify-between gap-4">
-            <div class="space-y-3">
-              <div class="flex items-center justify-between">
-                <h2 class="font-headline text-headline-sm">Explainable Nutrient Score</h2>
-                <span class="font-mono text-headline-md font-bold text-light-primary dark:text-dark-primary tabular-nums">
-                  ${analysis.healthScore !== null && analysis.healthScore !== undefined ? `${analysis.healthScore}/100` : 'N/A'}
-                </span>
-              </div>
-              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                ${escapeHtml(analysis.healthScoreExplanation || 'Score reflects nutrient density, fibre, sugar, and sodium balance — not a medical safety guarantee.')}
-              </p>
-            </div>
-
-            <div class="space-y-2">
-              <h3 class="text-label-md text-light-primary dark:text-dark-primary">Highlights & Benefits</h3>
-              <ul class="text-body-sm space-y-1 list-disc list-inside text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                ${(analysis.benefits || ['Provides natural energy and dietary nutrients']).map((b) => `<li>${escapeHtml(b)}</li>`).join('')}
-              </ul>
-              ${
-                analysis.concerns?.length
-                  ? `<h3 class="text-label-md text-concern pt-2">Potential Concerns</h3>
-                     <ul class="text-body-sm space-y-1 list-disc list-inside text-on-concern-container dark:text-rose-200">
-                       ${analysis.concerns.map((c) => `<li>${escapeHtml(c)}</li>`).join('')}
-                     </ul>`
-                  : ''
-              }
-            </div>
-
-            <button type="button" id="find-alternatives-btn" class="magnetic-btn w-full min-h-[48px] px-5 py-3 rounded-full bg-alternatives text-on-alternatives text-label-lg font-semibold inline-flex items-center justify-center gap-2 hover:opacity-95 shadow-ambient">
-              ${icon('swap', 'w-5 h-5')}
-              <span>Find Personalized Alternatives</span>
-            </button>
-          </section>
         </div>
 
-        <!-- Detailed Micronutrients & Sugar/Sodium/Fibre -->
-        <section class="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 p-5 shadow-ambient space-y-4">
-          <h2 class="font-headline text-headline-sm">Detailed Nutrients, Vitamins & Minerals</h2>
+        <!-- Detailed Micronutrients (Colourful Grid) -->
+        <section class="rounded-xl glass-panel p-5 shadow-ambient space-y-4">
+          <h2 class="font-headline text-headline-sm">Vitamins, Minerals & Additional Nutrients</h2>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-body-sm tabular-nums">
-            <div class="p-3 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container">Sugar: <strong>${formatNumber(n.sugarG, 1)} g</strong></div>
-            <div class="p-3 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container">Fibre: <strong>${formatNumber(n.fibreG, 1)} g</strong></div>
-            <div class="p-3 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container">Sat. Fat: <strong>${formatNumber(n.saturatedFatG, 1)} g</strong></div>
-            <div class="p-3 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container">Sodium: <strong>${formatNumber(n.sodiumMg, 1)} mg</strong></div>
-            <div class="p-3 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container">Potassium: <strong>${formatNumber(n.potassiumMg, 1)} mg</strong></div>
-            <div class="p-3 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container">Calcium: <strong>${formatNumber(n.calciumMg, 1)} mg</strong></div>
-            <div class="p-3 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container">Iron: <strong>${formatNumber(n.ironMg, 2)} mg</strong></div>
-            <div class="p-3 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container">Vitamin C: <strong>${formatNumber(n.vitaminCMg, 1)} mg</strong></div>
+            <div class="p-3.5 rounded-lg bg-moderation-container/70 dark:bg-amber-950/35">Sugar: <strong>${formatNumber(n.sugarG, 1)} g</strong></div>
+            <div class="p-3.5 rounded-lg bg-alternatives-container/80 dark:bg-teal-950/35">Fibre: <strong>${formatNumber(n.fibreG, 1)} g</strong></div>
+            <div class="p-3.5 rounded-lg bg-calories-container/75 dark:bg-orange-950/35">Sat. Fat: <strong>${formatNumber(n.saturatedFatG, 1)} g</strong></div>
+            <div class="p-3.5 rounded-lg bg-concern-container/60 dark:bg-rose-950/35">Sodium: <strong>${formatNumber(n.sodiumMg, 1)} mg</strong></div>
+            <div class="p-3.5 rounded-lg bg-light-secondary-container/70 dark:bg-dark-secondary-container/35">Potassium: <strong>${formatNumber(n.potassiumMg, 1)} mg</strong></div>
+            <div class="p-3.5 rounded-lg bg-light-primary-container/70 dark:bg-dark-primary-container/35">Calcium: <strong>${formatNumber(n.calciumMg, 1)} mg</strong></div>
+            <div class="p-3.5 rounded-lg bg-light-tertiary-container/70 dark:bg-dark-tertiary-container/35">Iron: <strong>${formatNumber(n.ironMg, 2)} mg</strong></div>
+            <div class="p-3.5 rounded-lg bg-light-tertiary-container/70 dark:bg-dark-tertiary-container/35">Vitamin C: <strong>${formatNumber(n.vitaminCMg, 1)} mg</strong></div>
           </div>
         </section>
 
         <!-- Packaged Food Ingredients & Declared Allergens -->
         ${
           isPackaged || analysis.ingredientsText || analysis.declaredAllergens?.length
-            ? `<section class="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 p-5 shadow-ambient space-y-4">
+            ? `<section class="rounded-xl bg-gradient-to-br from-light-secondary-container/40 via-light-surface-container-lowest to-light-tertiary-container/40 dark:from-dark-secondary-container/25 dark:via-dark-surface-container-low dark:to-dark-tertiary-container/25 border border-light-secondary/20 p-5 shadow-ambient space-y-4">
                 <h2 class="font-headline text-headline-sm">Packaged Food Ingredients & Allergen Warnings</h2>
                 <div>
                   <p class="text-label-md mb-1">Ingredients</p>

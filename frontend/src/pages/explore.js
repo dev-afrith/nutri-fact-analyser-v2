@@ -132,17 +132,26 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
     }
 
     grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5';
+    const catAccent = {
+      Fruits: 'bg-calories-container/60 text-calories',
+      Vegetables: 'bg-light-primary-container text-light-primary dark:bg-dark-primary-container dark:text-dark-primary',
+      Grains: 'bg-moderation-container text-moderation',
+      Dairy: 'bg-light-secondary-container text-light-secondary dark:bg-dark-secondary-container dark:text-dark-secondary',
+      'Indian Foods': 'bg-alternatives-container text-alternatives',
+      'Cooked Meals': 'bg-light-tertiary-container text-light-tertiary dark:bg-dark-tertiary-container dark:text-dark-tertiary',
+      Packaged: 'bg-concern-container text-concern',
+    };
     grid.innerHTML = items
       .map(
         (f) => `
-      <article class="explore-card tilt-card group rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 overflow-hidden shadow-ambient flex flex-col">
+      <article class="explore-card tilt-card group rounded-xl glass-panel overflow-hidden shadow-ambient flex flex-col">
         <div class="relative aspect-[4/3] overflow-hidden bg-light-surface-container dark:bg-dark-surface-container">
           ${foodImageWithFallback(f.imageUrl, f.name, 'w-full h-full object-cover group-hover:scale-105')}
           <div class="absolute top-2.5 right-2.5">${sourceBadge(f.dataSource)}</div>
         </div>
         <div class="p-4 flex-1 flex flex-col justify-between gap-3">
-          <div>
-            <p class="text-label-sm text-alternatives font-semibold">${escapeHtml(f.category || 'Food')}</p>
+          <div class="space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-label-sm font-semibold ${catAccent[f.category] || 'bg-alternatives-container text-alternatives'}">${escapeHtml(f.category || 'Food')}</span>
             <h2 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">${escapeHtml(f.name)}</h2>
           </div>
           <div class="flex items-center justify-between text-body-sm font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
