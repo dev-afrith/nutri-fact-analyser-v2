@@ -359,6 +359,8 @@ export function renderScannerPage(root, navigate) {
         activeTab = btn.dataset.tab;
         capturedPreviewUrl = '';
         capturedBlob = null;
+        detectedItems = [];
+        setState({ currentAnalysis: null });
         render();
       });
     });
@@ -415,14 +417,17 @@ export function renderScannerPage(root, navigate) {
       btn.textContent = 'Identifying...';
       try {
         const compressed = await compressImageFile(capturedBlob);
+        const profile = getActiveProfile();
         const fd = new FormData();
         fd.append('image', compressed, 'scan.jpg');
+        if (profile?.id) fd.append('profileId', String(profile.id));
         const res = await api.recognizeImage(fd);
+        const persistedUrl = res.imageUrl || capturedPreviewUrl || null;
         const items = (res.detectedFoods || []).map((f) => ({
           name: f.name,
           brand: f.brand || null,
           isPackaged: Boolean(f.isPackaged),
-          imageUrl: capturedPreviewUrl || null,
+          imageUrl: persistedUrl,
           quantity: f.suggestedGrams || 100,
           unit: 'g',
           category: f.category,
@@ -451,17 +456,19 @@ export function renderScannerPage(root, navigate) {
       submitBtn.textContent = 'Fetching & Identifying...';
       try {
         capturedPreviewUrl = imageUrl;
-        const res = await api.recognizeUrl(imageUrl);
+        const profile = getActiveProfile();
+        const res = await api.recognizeUrl(imageUrl, profile?.id);
+        const persistedUrl = res.imageUrl || imageUrl;
         const foods = res.detectedFoods || [];
         if (!foods.length) {
           showToast('Could not identify food in that image URL. Enter the food name manually below.', 'warning');
-          detectedItems = [{ name: '', quantity: 100, unit: 'g', imageUrl }];
+          detectedItems = [{ name: '', quantity: 100, unit: 'g', imageUrl: persistedUrl }];
         } else {
           detectedItems = foods.map((f) => ({
             name: f.name,
             brand: f.brand || null,
             isPackaged: Boolean(f.isPackaged),
-            imageUrl,
+            imageUrl: persistedUrl,
             quantity: f.suggestedGrams || 100,
             unit: 'g',
             category: f.category,

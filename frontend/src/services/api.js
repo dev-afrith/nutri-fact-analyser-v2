@@ -76,7 +76,7 @@ export const api = {
 
   // Food Scanning & Search
   recognizeImage: (formData, signal) => request('/scan/recognize', { method: 'POST', body: formData, signal }),
-  recognizeUrl: (imageUrl, signal) => request('/scan/recognize-url', { method: 'POST', body: JSON.stringify({ imageUrl }), signal }),
+  recognizeUrl: (imageUrl, profileId, signal) => request('/scan/recognize-url', { method: 'POST', body: JSON.stringify({ imageUrl, profileId }), signal }),
   lookupBarcode: (barcode, signal) => request(`/foods/barcode/${encodeURIComponent(barcode)}`, { signal }),
   parseOcrLabel: (payload) => request('/scan/ocr-parse', { method: 'POST', body: JSON.stringify(payload) }),
   searchFoods: (query, category = '', page = 0, signal) =>

@@ -3,6 +3,8 @@ const LOCAL_FOOD_MAP = [
   { keywords: ['idli', 'ragi idli'], path: '/images/foods/idli.jpg' },
   { keywords: ['pongal', 'ven pongal'], path: '/images/foods/pongal.jpg' },
   { keywords: ['sambar'], path: '/images/foods/sambar.jpg' },
+  { keywords: ['biryani'], path: '/images/foods/biryani.jpg' },
+  { keywords: ['plain drinking water', 'mineral water', 'sparkling water', 'drinking water', 'tap water'], path: '/images/foods/water.jpg' },
   { keywords: ['ragi', 'koozh'], path: '/images/foods/ragi.jpg' },
   { keywords: ['moong dal', 'moong'], path: '/images/foods/moong-dal.jpg' },
   { keywords: ['chana', 'sundal', 'bengal gram'], path: '/images/foods/chana.jpg' },
@@ -54,6 +56,7 @@ export function resolveFoodImage(apiOrUserUrl, foodName = '', options = {}) {
       trimmed.startsWith('blob:') ||
       trimmed.startsWith('data:image/') ||
       trimmed.startsWith('/images/') ||
+      trimmed.startsWith('/api/scan-images/') ||
       trimmed.startsWith('https://')
     ) {
       return trimmed;

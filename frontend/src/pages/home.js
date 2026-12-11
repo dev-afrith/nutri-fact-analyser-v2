@@ -324,7 +324,7 @@ export function renderHomePage(root, navigate) {
         (item) => `
       <article class="home-feed-card tilt-card group rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 overflow-hidden shadow-ambient">
         <div class="relative aspect-[16/10] overflow-hidden bg-light-surface-container dark:bg-dark-surface-container">
-          ${foodImageWithFallback(item.imageUrl, item.foodName, 'w-full h-full object-cover group-hover:scale-105')}
+          ${foodImageWithFallback(item.imageUrl, item.foodName, 'w-full h-full object-cover group-hover:scale-105', false, { isPackaged: Boolean(item.packaged), category: item.category })}
           <div class="absolute top-3 left-3">${suitabilityBadge(item.suitabilityStatus)}</div>
           <div class="absolute top-3 right-3">${sourceBadge(item.dataSource)}</div>
         </div>

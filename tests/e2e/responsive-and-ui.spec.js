@@ -56,6 +56,16 @@ test('Explore page loads all 18 food images with zero broken images', async ({ p
   await assertAllImagesLoaded(page);
 });
 
+test('Water search prioritizes Plain Drinking Water (0 kcal) and zero contrast issues', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#explore?q=water');
+  await expect(page.locator('#explore-grid article').first()).toContainText('Plain Drinking Water');
+  await expect(page.locator('#explore-grid article').first()).toContainText('0 kcal/100g');
+  await assertAllImagesLoaded(page);
+  const axe = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+  expect(axe.violations).toEqual([]);
+});
+
 test('Login page redesign renders split-screen, password toggle, and zero contrast violations in light & dark mode', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/#login');

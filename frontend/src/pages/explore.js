@@ -7,7 +7,7 @@ import { showToast } from '../components/feedback.js';
 import { escapeHtml, formatNumber } from '../utils/a11y.js';
 import { animateStaggerCards, initCardTilt } from '../animations/motion.js';
 
-const CATEGORIES = ['All', 'Fruits', 'Vegetables', 'Grains', 'Dairy', 'Indian Foods', 'Cooked Meals', 'Packaged'];
+const CATEGORIES = ['All', 'Water', 'Beverages', 'Fruits', 'Vegetables', 'Grains', 'Dairy', 'Indian Foods', 'Cooked Meals', 'Packaged'];
 
 export function renderExplorePage(root, navigate, queryParams = {}) {
   let activeCategory = 'All';
@@ -133,6 +133,8 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
 
     grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5';
     const catAccent = {
+      Water: 'bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container',
+      Beverages: 'bg-alternatives-container text-on-alternatives-container dark:bg-teal-950/70 dark:text-teal-200',
       Fruits: 'bg-calories-container text-on-calories-container dark:bg-orange-950/70 dark:text-orange-200',
       Vegetables: 'bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container',
       Grains: 'bg-moderation-container text-on-moderation-container dark:bg-amber-950/70 dark:text-amber-200',
@@ -151,8 +153,9 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
         </div>
         <div class="p-4 flex-1 flex flex-col justify-between gap-3">
           <div class="space-y-1">
-            <span class="inline-block px-2.5 py-0.5 rounded-full text-label-sm font-semibold ${catAccent[f.category] || 'bg-alternatives-container text-alternatives'}">${escapeHtml(f.category || 'Food')}</span>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-label-sm font-semibold ${catAccent[f.category] || 'bg-alternatives-container text-on-alternatives-container dark:bg-teal-950/70 dark:text-teal-200'}">${escapeHtml(f.category || 'Food')}</span>
             <h2 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">${escapeHtml(f.name)}</h2>
+            ${f.brand ? `<p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">Brand: ${escapeHtml(f.brand)}</p>` : ''}
           </div>
           <div class="flex items-center justify-between text-body-sm font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <span>${formatNumber(f.caloriesPer100g)} kcal/100g</span>

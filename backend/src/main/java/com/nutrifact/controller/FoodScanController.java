@@ -1,15 +1,21 @@
 package com.nutrifact.controller;
 
 import com.nutrifact.entity.FoodItem;
+import com.nutrifact.entity.ScanImage;
 import com.nutrifact.exception.ApiException;
 import com.nutrifact.repository.FoodItemRepository;
+import com.nutrifact.repository.ScanImageRepository;
 import com.nutrifact.service.ExternalFoodIntegrationService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Duration;
 import java.util.*;
 
 @RestController
@@ -17,21 +23,31 @@ import java.util.*;
 public class FoodScanController {
 
     private final FoodItemRepository foodRepo;
+    private final ScanImageRepository scanImageRepo;
     private final ExternalFoodIntegrationService externalService;
 
-    public FoodScanController(FoodItemRepository foodRepo, ExternalFoodIntegrationService externalService) {
+    public FoodScanController(
+            FoodItemRepository foodRepo,
+            ScanImageRepository scanImageRepo,
+            ExternalFoodIntegrationService externalService) {
         this.foodRepo = foodRepo;
+        this.scanImageRepo = scanImageRepo;
         this.externalService = externalService;
     }
 
     @PostMapping("/scan/recognize")
-    public Map<String, Object> recognize(@RequestParam("image") MultipartFile file) {
+    public Map<String, Object> recognize(
+            @RequestParam("image") MultipartFile file,
+            @RequestParam(value = "profileId", required = false) Long profileId) {
         if (file.isEmpty() || file.getSize() > 10 * 1024 * 1024) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Please upload a valid image under 10 MB.");
         }
         try {
-            List<Map<String, Object>> detected = externalService.recognizeFoodImage(file.getBytes(), file.getContentType());
-            return Map.of("detectedFoods", detected);
+            byte[] bytes = file.getBytes();
+            String mime = file.getContentType() != null ? file.getContentType() : "image/jpeg";
+            String persistedUrl = persistScanImage(bytes, mime, profileId);
+            List<Map<String, Object>> detected = externalService.recognizeFoodImage(bytes, mime);
+            return Map.of("detectedFoods", detected, "imageUrl", persistedUrl);
         } catch (ApiException e) {
             throw e;
         } catch (Exception e) {
@@ -40,14 +56,36 @@ public class FoodScanController {
     }
 
     @PostMapping("/scan/recognize-url")
-    public Map<String, Object> recognizeUrl(@RequestBody Map<String, String> body) {
-        String url = body.get("imageUrl");
-        if (url == null || url.isBlank()) {
+    public Map<String, Object> recognizeUrl(@RequestBody Map<String, Object> body) {
+        String url = body.get("imageUrl") != null ? String.valueOf(body.get("imageUrl")) : "";
+        if (url.isBlank()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Image URL is required.");
         }
+        Long profileId = body.get("profileId") instanceof Number n ? n.longValue() : null;
         byte[] bytes = externalService.fetchSafePublicImage(url);
+        String persistedUrl = persistScanImage(bytes, "image/jpeg", profileId);
         List<Map<String, Object>> detected = externalService.recognizeFoodImage(bytes, "image/jpeg");
-        return Map.of("detectedFoods", detected);
+        return Map.of("detectedFoods", detected, "imageUrl", persistedUrl);
+    }
+
+    @GetMapping("/scan-images/{token}")
+    public ResponseEntity<byte[]> getScanImage(@PathVariable String token) {
+        ScanImage img = scanImageRepo.findByToken(token)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Scan image not found."));
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(img.getMimeType()))
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePublic())
+                .body(img.getImageData());
+    }
+
+    private String persistScanImage(byte[] bytes, String mimeType, Long profileId) {
+        ScanImage img = new ScanImage();
+        img.setToken(UUID.randomUUID().toString().replace("-", ""));
+        img.setProfileId(profileId);
+        img.setMimeType(mimeType);
+        img.setImageData(bytes);
+        scanImageRepo.save(img);
+        return "/api/scan-images/" + img.getToken();
     }
 
     @PostMapping("/scan/ocr-parse")
@@ -70,9 +108,20 @@ public class FoodScanController {
             @RequestParam(defaultValue = "0") int page) {
         Page<FoodItem> local = foodRepo.search(q, category, PageRequest.of(page, 12));
         List<FoodItem> combined = new ArrayList<>(local.getContent());
-        if (combined.isEmpty() && q != null && q.trim().length() >= 2 && page == 0) {
+        if (q != null && q.trim().length() >= 2 && page == 0 && combined.size() < 5) {
             List<FoodItem> usda = externalService.searchUsdaFoods(q.trim());
-            combined.addAll(usda);
+            Set<String> seen = new HashSet<>();
+            for (FoodItem item : combined) {
+                seen.add(item.getName().toLowerCase());
+            }
+            for (FoodItem u : usda) {
+                if (category != null && !category.isBlank() && !category.equalsIgnoreCase(u.getCategory())) {
+                    continue;
+                }
+                if (seen.add(u.getName().toLowerCase())) {
+                    combined.add(u);
+                }
+            }
         }
         return Map.of("items", combined, "hasMore", local.hasNext());
     }

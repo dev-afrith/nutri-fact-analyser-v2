@@ -215,24 +215,29 @@ public class ExternalFoodIntegrationService {
     public List<FoodItem> searchUsdaFoods(String query) {
         try {
             String url = "https://api.nal.usda.gov/fdc/v1/foods/search?api_key=" + URLEncoder.encode(usdaApiKey, StandardCharsets.UTF_8)
-                    + "&query=" + URLEncoder.encode(query, StandardCharsets.UTF_8) + "&pageSize=8";
+                    + "&query=" + URLEncoder.encode(query, StandardCharsets.UTF_8) + "&pageSize=12";
             HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(10)).GET().build();
             HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
             if (res.statusCode() != 200) return List.of();
 
             JsonNode foods = mapper.readTree(res.body()).path("foods");
             List<FoodItem> out = new ArrayList<>();
+            Set<String> seenKeys = new HashSet<>();
+
             for (JsonNode f : foods) {
                 FoodItem item = new FoodItem();
-                String desc = f.path("description").asText("Food");
-                String brand = f.hasNonNull("brandOwner") ? f.path("brandOwner").asText() : null;
-                boolean isBranded = "Branded".equalsIgnoreCase(f.path("dataType").asText("")) || brand != null;
+                String desc = f.path("description").asText("Food").trim();
+                String brand = f.hasNonNull("brandOwner") ? f.path("brandOwner").asText().trim() : null;
+                String dataType = f.path("dataType").asText("");
+                boolean isBranded = "Branded".equalsIgnoreCase(dataType) || (brand != null && !brand.isBlank());
+                String rawCategory = f.path("foodCategory").asText("Natural Food");
+
                 item.setName(desc);
                 item.setBrand(brand);
                 item.setPackaged(isBranded);
-                item.setCategory(isBranded ? "Packaged" : f.path("foodCategory").asText("Natural Food"));
                 item.setDataSource("Database reference (USDA)");
                 if (f.hasNonNull("ingredients")) item.setIngredientsText(f.path("ingredients").asText());
+
                 for (JsonNode nut : f.path("foodNutrients")) {
                     String name = nut.path("nutrientName").asText("").toLowerCase();
                     double val = nut.path("value").asDouble();
@@ -249,32 +254,104 @@ public class ExternalFoodIntegrationService {
                     else if (name.startsWith("iron")) item.setIronMgPer100g(val);
                     else if (name.contains("vitamin c")) item.setVitaminCMgPer100g(val);
                 }
-                out.add(item);
+
+                // Intelligent Water & Beverage classification
+                String lowerDesc = desc.toLowerCase();
+                Double kcal = item.getCaloriesPer100g();
+                if (lowerDesc.contains("water") && !lowerDesc.contains("watermelon")) {
+                    if (kcal != null && kcal <= 5.0 && !lowerDesc.contains("tonic") && !lowerDesc.contains("soda")) {
+                        item.setCategory("Water");
+                    } else {
+                        item.setCategory("Beverages");
+                    }
+                } else if (isBranded) {
+                    item.setCategory("Packaged");
+                } else {
+                    item.setCategory(rawCategory);
+                }
+
+                // Deduplicate identical (normalized name + brand + rounded calories)
+                String dedupKey = desc.toLowerCase() + "|" + (brand != null ? brand.toLowerCase() : "") + "|" + (kcal != null ? Math.round(kcal) : -1);
+                if (seenKeys.add(dedupKey)) {
+                    out.add(item);
+                }
             }
 
-            // Rank by relevance to query tokens so "Coca-Cola" doesn't get beaten by "Minute Maid"
-            String[] qTokens = Arrays.stream(query.toLowerCase().split("[^a-z0-9]+"))
+            // Rank by relevance: non-branded generic foods first for generic queries, exact/prefix matches, and 0-kcal water priority
+            String qLower = query.toLowerCase().trim();
+            String[] qTokens = Arrays.stream(qLower.split("[^a-z0-9]+"))
                     .filter(t -> t.length() >= 2).toArray(String[]::new);
-            out.sort((a, b) -> Integer.compare(matchScore(b.getName(), qTokens), matchScore(a.getName(), qTokens)));
+            out.sort((a, b) -> Integer.compare(rankCandidate(b, qLower, qTokens), rankCandidate(a, qLower, qTokens)));
 
-            // For top branded/packaged USDA items, enrich missing imageUrl via Open Food Facts
-            if (!out.isEmpty() && out.get(0).isPackaged() && out.get(0).getImageUrl() == null) {
-                findOpenFoodFactsProductImage(out.get(0).getName(), query).ifPresent(out.get(0)::setImageUrl);
+            // Enrich top 5 items with verified dynamic images (OFF for packaged, Wikipedia for natural/cooked)
+            List<FoodItem> top = out.stream().limit(5).toList();
+            for (FoodItem item : top) {
+                if (item.getImageUrl() == null) {
+                    if (item.isPackaged()) {
+                        findOpenFoodFactsProductImage(item.getName(), query).ifPresent(item::setImageUrl);
+                    } else {
+                        findDynamicNaturalFoodImage(item.getName()).ifPresent(item::setImageUrl);
+                    }
+                }
             }
-            return out.stream().limit(5).toList();
+            return top;
         } catch (Exception e) {
             return List.of();
         }
     }
 
-    private int matchScore(String candidateName, String[] qTokens) {
-        String lower = candidateName.toLowerCase();
+    private int rankCandidate(FoodItem item, String qLower, String[] qTokens) {
+        String lower = item.getName().toLowerCase();
         int score = 0;
         for (String t : qTokens) {
-            if (lower.contains(t)) score += 10;
+            if (lower.contains(t)) score += 12;
         }
-        if (qTokens.length > 0 && lower.startsWith(qTokens[0])) score += 5;
+        if (lower.equals(qLower)) score += 30;
+        else if (qTokens.length > 0 && lower.startsWith(qTokens[0])) score += 8;
+
+        // Prioritize generic/unbranded foods over branded packaged items for generic queries
+        if (!item.isPackaged()) score += 18;
+
+        // For water queries, prioritize 0-kcal plain water above caloric/flavored/tonic water
+        if (qLower.contains("water")) {
+            if ("Water".equalsIgnoreCase(item.getCategory())) score += 25;
+            if (item.getCaloriesPer100g() != null && item.getCaloriesPer100g() == 0.0) score += 20;
+            if (item.getCaloriesPer100g() != null && item.getCaloriesPer100g() > 10.0) score -= 25;
+        }
         return score;
+    }
+
+    public Optional<String> findDynamicNaturalFoodImage(String foodName) {
+        if (foodName == null || foodName.isBlank()) return Optional.empty();
+        // Clean USDA comma qualifiers like "Biryani with vegetables, homemade" -> "Biryani with vegetables" or "Biryani"
+        String primary = foodName.split(",")[0].trim();
+        String cacheKey = "wiki|" + primary.toLowerCase();
+        if (imageCache.containsKey(cacheKey)) {
+            String cached = imageCache.get(cacheKey);
+            return cached.isEmpty() ? Optional.empty() : Optional.of(cached);
+        }
+        try {
+            String slug = URLEncoder.encode(primary.replace(' ', '_'), StandardCharsets.UTF_8);
+            String url = "https://en.wikipedia.org/api/rest_v1/page/summary/" + slug;
+            HttpRequest req = HttpRequest.newBuilder(URI.create(url))
+                    .timeout(Duration.ofSeconds(6))
+                    .header("User-Agent", "NutriFactAnalyser/1.0")
+                    .GET().build();
+            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+            if (res.statusCode() == 200) {
+                JsonNode root = mapper.readTree(res.body());
+                String type = root.path("type").asText("");
+                String thumb = root.path("thumbnail").path("source").asText("");
+                if (!"disambiguation".equals(type) && thumb.startsWith("https://")) {
+                    imageCache.put(cacheKey, thumb);
+                    return Optional.of(thumb);
+                }
+            }
+            imageCache.put(cacheKey, "");
+            return Optional.empty();
+        } catch (Exception e) {
+            return Optional.empty();
+        }
     }
 
     public Optional<String> findOpenFoodFactsProductImage(String productName, String query) {
