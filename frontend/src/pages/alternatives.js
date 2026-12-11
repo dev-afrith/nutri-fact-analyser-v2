@@ -126,7 +126,7 @@ export function renderAlternativesPage(root, navigate) {
                   <button type="button" data-save-alt="${idx}" class="min-h-[44px] px-4 py-2 rounded-full bg-alternatives-container text-on-alternatives-container text-label-md font-semibold inline-flex items-center gap-1.5 hover:opacity-90">
                     ${icon('bookmark', 'w-4 h-4')} Save Alternative
                   </button>
-                  <span class="text-body-sm text-light-outline">vs ${formatNumber(orig.caloriesKcal)} kcal orig.</span>
+                  <span class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">vs ${formatNumber(orig.caloriesKcal)} kcal orig.</span>
                 </div>
               </div>
             </article>`
@@ -193,19 +193,29 @@ export function renderAlternativesPage(root, navigate) {
     const proteinData = [orig.proteinG || 0, ...alts.slice(0, 4).map((a) => a.nutrients?.proteinG || 0)];
     const fibreData = [orig.fibreG || 0, ...alts.slice(0, 4).map((a) => a.nutrients?.fibreG || 0)];
 
+    const isDark = document.documentElement.classList.contains('dark');
+    const tickColor = isDark ? '#CBD5E1' : '#3D4A42';
+    const gridColor = isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(109, 122, 114, 0.16)';
+
     compareChart = new Chart(canvas, {
       type: 'bar',
       data: {
         labels,
         datasets: [
-          { label: 'Protein (g)', data: proteinData, backgroundColor: '#006948', borderRadius: 6 },
-          { label: 'Fibre (g)', data: fibreData, backgroundColor: '#0F766E', borderRadius: 6 },
+          { label: 'Protein (g)', data: proteinData, backgroundColor: isDark ? '#68DBA9' : '#006948', borderRadius: 6 },
+          { label: 'Fibre (g)', data: fibreData, backgroundColor: isDark ? '#2DD4BF' : '#0F766E', borderRadius: 6 },
         ],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom' } },
+        plugins: {
+          legend: { position: 'bottom', labels: { color: tickColor } },
+        },
+        scales: {
+          x: { ticks: { color: tickColor }, grid: { color: gridColor } },
+          y: { ticks: { color: tickColor }, grid: { color: gridColor } },
+        },
       },
     });
   }

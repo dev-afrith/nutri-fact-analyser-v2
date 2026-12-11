@@ -225,6 +225,7 @@ export function renderAnalysisPage(root, navigate) {
     if (!canvas) return;
     const { Chart, DoughnutController, ArcElement, Tooltip, Legend } = await import('chart.js');
     Chart.register(DoughnutController, ArcElement, Tooltip, Legend);
+    const isDark = document.documentElement.classList.contains('dark');
     macroChart = new Chart(canvas, {
       type: 'doughnut',
       data: {
@@ -232,7 +233,7 @@ export function renderAnalysisPage(root, navigate) {
         datasets: [
           {
             data: [n.proteinG || 0, n.carbsG || 0, n.fatG || 0],
-            backgroundColor: ['#006948', '#006398', '#712AE2'],
+            backgroundColor: isDark ? ['#68DBA9', '#93CCFF', '#D2BBFF'] : ['#006948', '#006398', '#712AE2'],
             borderWidth: 0,
           },
         ],
@@ -241,7 +242,12 @@ export function renderAnalysisPage(root, navigate) {
         responsive: true,
         maintainAspectRatio: false,
         cutout: '66%',
-        plugins: { legend: { position: 'bottom' } },
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { color: isDark ? '#E2E8F0' : '#1B1C1A' },
+          },
+        },
       },
     });
   }

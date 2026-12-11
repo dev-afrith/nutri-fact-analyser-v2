@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 const VIEWPORTS = [
   { name: 'mobile-360', width: 360, height: 800 },
@@ -104,4 +105,17 @@ test('Full E2E: Register -> Onboarding -> Home 3D Hydration -> Explore -> Analys
   await expect(page.locator('h1')).toContainText('Scan History');
   await expect(page.locator('article').first()).toContainText('Banana');
   await assertAllImagesLoaded(page);
+
+  // Verify zero WCAG color-contrast violations in both Light and Dark mode on Settings
+  await page.goto('/#settings');
+  await expect(page.locator('#acc-name')).toBeVisible();
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((t) => {
+      if (t === 'dark') document.documentElement.classList.add('dark');
+      else document.documentElement.classList.remove('dark');
+    }, theme);
+    await page.waitForTimeout(200);
+    const axe = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+    expect(axe.violations).toEqual([]);
+  }
 });

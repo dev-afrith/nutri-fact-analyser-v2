@@ -18,12 +18,12 @@ export function animateStaggerCards(selector, container = document) {
 
   return gsap.fromTo(
     targets,
-    { opacity: 0, y: 18 },
+    { opacity: 0.92, y: 12 },
     {
       opacity: 1,
       y: 0,
-      duration: 0.32,
-      stagger: 0.05,
+      duration: 0.22,
+      stagger: 0.025,
       ease: 'power2.out',
       clearProps: 'transform,opacity',
     }
@@ -37,16 +37,16 @@ export function initScrollReveal(selector = '.reveal-card', container = document
   targets.forEach((el) => {
     gsap.fromTo(
       el,
-      { opacity: 0, y: 20 },
+      { opacity: 0.92, y: 14 },
       {
         opacity: 1,
         y: 0,
-        duration: 0.45,
+        duration: 0.3,
         ease: 'power2.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: el,
-          start: 'top 88%',
+          start: 'top 90%',
           once: true,
         },
       }

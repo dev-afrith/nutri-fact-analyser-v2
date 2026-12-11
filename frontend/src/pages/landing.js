@@ -56,7 +56,7 @@ export function renderLandingPage(root) {
                 Explore Foods
               </a>
             </div>
-            <p class="text-body-sm text-light-outline dark:text-dark-outline">
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
               Educational nutrition guidance only — not a substitute for professional medical advice.
             </p>
           </div>

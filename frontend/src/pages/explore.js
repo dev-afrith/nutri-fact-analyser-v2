@@ -133,13 +133,13 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
 
     grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5';
     const catAccent = {
-      Fruits: 'bg-calories-container/60 text-calories',
-      Vegetables: 'bg-light-primary-container text-light-primary dark:bg-dark-primary-container dark:text-dark-primary',
-      Grains: 'bg-moderation-container text-moderation',
-      Dairy: 'bg-light-secondary-container text-light-secondary dark:bg-dark-secondary-container dark:text-dark-secondary',
-      'Indian Foods': 'bg-alternatives-container text-alternatives',
-      'Cooked Meals': 'bg-light-tertiary-container text-light-tertiary dark:bg-dark-tertiary-container dark:text-dark-tertiary',
-      Packaged: 'bg-concern-container text-concern',
+      Fruits: 'bg-calories-container text-on-calories-container dark:bg-orange-950/70 dark:text-orange-200',
+      Vegetables: 'bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container',
+      Grains: 'bg-moderation-container text-on-moderation-container dark:bg-amber-950/70 dark:text-amber-200',
+      Dairy: 'bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container',
+      'Indian Foods': 'bg-alternatives-container text-on-alternatives-container dark:bg-teal-950/70 dark:text-teal-200',
+      'Cooked Meals': 'bg-light-tertiary-container text-light-on-tertiary-container dark:bg-dark-tertiary-container dark:text-dark-on-tertiary-container',
+      Packaged: 'bg-concern-container text-on-concern-container dark:bg-rose-950/70 dark:text-rose-200',
     };
     grid.innerHTML = items
       .map(

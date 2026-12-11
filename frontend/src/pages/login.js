@@ -99,7 +99,7 @@ export function renderLoginPage(root, navigate) {
               ? `<div class="space-y-3">
                   <div class="relative flex items-center justify-center">
                     <span class="border-t border-light-outline-variant dark:border-dark-outline-variant w-full"></span>
-                    <span class="px-3 text-body-sm text-light-outline bg-light-surface-container-lowest dark:bg-dark-surface-container-low">or</span>
+                    <span class="px-3 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low">or</span>
                     <span class="border-t border-light-outline-variant dark:border-dark-outline-variant w-full"></span>
                   </div>
                   <div id="google-signin-container" class="flex justify-center min-h-[44px]"></div>
