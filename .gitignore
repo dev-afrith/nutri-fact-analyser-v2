@@ -1,0 +1,37 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+
+# Java / Maven / Backend
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+*.log
+*.class
+
+# Testing & Playwright
+tests/node_modules/
+tests/test-results/
+tests/playwright-report/
+playwright-report/
+test-results/
+
+# Uploads / Temp
+uploads/
+tmp/
