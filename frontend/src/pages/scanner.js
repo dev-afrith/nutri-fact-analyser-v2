@@ -106,10 +106,36 @@ export function renderScannerPage(root, navigate) {
             .join('')}
         </div>
 
-        <!-- Scanner Stage -->
-        <section id="scanner-stage" class="rounded-xl bg-gradient-to-br from-light-secondary-container/50 via-light-surface-container-lowest to-light-primary-container/40 dark:from-dark-secondary-container/30 dark:via-dark-surface-container-low dark:to-dark-primary-container/25 border border-light-secondary/20 dark:border-dark-secondary/25 p-5 shadow-ambient-lg space-y-5">
-          ${renderActiveTabContent()}
-        </section>
+        <!-- Scanner Stage + Guidance -->
+        <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_280px] gap-5 items-start">
+          <section id="scanner-stage" class="w-full max-w-[620px] rounded-xl bg-gradient-to-br from-light-secondary-container/50 via-light-surface-container-lowest to-light-primary-container/40 dark:from-dark-secondary-container/30 dark:via-dark-surface-container-low dark:to-dark-primary-container/25 border border-light-secondary/20 dark:border-dark-secondary/25 p-4 sm:p-5 shadow-ambient-lg space-y-5">
+            ${renderActiveTabContent()}
+          </section>
+
+          <aside class="hidden xl:flex flex-col gap-3" aria-label="Scanning tips">
+            <div class="rounded-xl glass-panel p-4 space-y-3">
+              <p class="text-label-md font-semibold text-light-on-surface dark:text-dark-on-surface">For a clean read</p>
+              <ul class="space-y-2.5">
+                ${[
+                  ['sun', 'Daylight or a bright kitchen light beats a flash.'],
+                  ['scan', 'One plate per frame — fill about 70% of the box.'],
+                  ['check-circle', 'Hold steady for two seconds before capturing.'],
+                ]
+                  .map(
+                    ([ic, text]) => `<li class="flex items-start gap-2.5 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <span class="w-6 h-6 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">${icon(ic, 'w-3.5 h-3.5')}</span>
+                      <span>${text}</span>
+                    </li>`
+                  )
+                  .join('')}
+              </ul>
+            </div>
+            <div class="rounded-xl bg-light-tertiary-container/60 dark:bg-dark-tertiary-container/25 border border-light-tertiary/20 dark:border-dark-tertiary/20 p-4 space-y-1.5">
+              <p class="text-label-md font-semibold text-light-on-tertiary-container dark:text-dark-on-tertiary-container">Nothing is saved yet</p>
+              <p class="text-body-sm text-light-on-tertiary-container/85 dark:text-dark-on-tertiary-container/85">You confirm the food, the portion and the result before anything is added to your history.</p>
+            </div>
+          </aside>
+        </div>
 
         <!-- Confirmation Panel (for AI Multi-Food / Identified Food) -->
         ${detectedItems.length ? renderConfirmationPanel() : ''}

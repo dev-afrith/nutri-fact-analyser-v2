@@ -130,9 +130,9 @@ export function renderHomePage(root, navigate) {
             ${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })} · Personalized nutrition feed
           </p>
         </div>
-        <a href="#scanner" class="magnetic-btn min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg shadow-ambient hover:opacity-95 shrink-0">
-          ${icon('camera', 'w-5 h-5')}
-          <span>Scan Food</span>
+        <a href="#explore" class="hidden sm:inline-flex min-h-[44px] items-center justify-center gap-2 px-4 py-2 rounded-full glass-panel text-label-lg hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container shrink-0">
+          ${icon('explore', 'w-4 h-4 text-alternatives')}
+          <span>Browse foods</span>
         </a>
       </section>
 
@@ -147,7 +147,7 @@ export function renderHomePage(root, navigate) {
       </form>
 
       <!-- Stitch Editorial Hero Banner -->
-      <section class="rounded-xl bg-gradient-to-br from-light-primary-container/90 via-light-surface-container-lowest to-light-secondary-container/70 dark:from-dark-primary-container/45 dark:via-dark-surface-container-low dark:to-dark-secondary-container/35 border border-light-primary/20 dark:border-dark-primary/25 p-5 sm:p-6 shadow-ambient grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+      <section class="rounded-xl bg-gradient-to-br from-light-primary-container/90 via-light-surface-container-lowest to-light-secondary-container/70 dark:from-dark-primary-container/45 dark:via-dark-surface-container-low dark:to-dark-secondary-container/35 border border-light-primary/20 dark:border-dark-primary/25 p-4 sm:p-5 shadow-ambient grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
         <div class="sm:col-span-7 space-y-3">
           <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container text-label-sm font-semibold">
             ${icon('sparkles', 'w-3.5 h-3.5')} AI Nutrition Intelligence
@@ -160,15 +160,15 @@ export function renderHomePage(root, navigate) {
           </p>
           <div class="flex flex-wrap gap-2.5 pt-1">
             <a href="#scanner" class="magnetic-btn min-h-[42px] px-5 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-semibold inline-flex items-center gap-1.5 shadow-sm">
-              ${icon('scan', 'w-4 h-4')} Scan Food Now
+              ${icon('scan', 'w-4 h-4')} Scan a meal
             </a>
-            <a href="#explore" class="min-h-[42px] px-4 py-2 rounded-full glass-panel text-label-md font-semibold inline-flex items-center gap-1.5">
-              ${icon('swap', 'w-4 h-4 text-alternatives')} Explore Swaps
+            <a href="#explore" class="min-h-[42px] px-1 py-2 rounded-full text-label-md font-semibold inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary hover:underline">
+              Explore swaps ${icon('chevron-right', 'w-3.5 h-3.5')}
             </a>
           </div>
         </div>
         <div class="sm:col-span-5 relative">
-          <div class="rounded-2xl overflow-hidden aspect-[4/3] shadow-ambient-lg ring-1 ring-black/5 dark:ring-white/10">
+          <div class="rounded-2xl overflow-hidden aspect-[2/1] sm:aspect-[16/10] shadow-ambient-lg ring-1 ring-black/5 dark:ring-white/10">
             ${foodImageWithFallback('', 'Idli', 'w-full h-full object-cover', true)}
           </div>
           <p class="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-2 text-right">Reference: Steamed Idli · Verified Composition</p>
@@ -224,7 +224,7 @@ export function renderHomePage(root, navigate) {
           <h2 id="recent-feed-heading" class="font-headline text-headline-md">Recently Scanned Foods</h2>
           <a href="#history" class="text-label-lg text-light-primary dark:text-dark-primary hover:underline">View All</a>
         </div>
-        <div id="home-feed-list" class="space-y-5">
+        <div id="home-feed-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
           ${skeletonCard(2)}
         </div>
       </section>
@@ -315,47 +315,37 @@ export function renderHomePage(root, navigate) {
     feedEl.innerHTML = items
       .map(
         (item) => `
-      <article class="home-feed-card tilt-card group rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 overflow-hidden shadow-ambient">
-        <div class="relative aspect-[16/10] overflow-hidden bg-light-surface-container dark:bg-dark-surface-container">
+      <article class="home-feed-card tilt-card group rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 overflow-hidden shadow-ambient flex flex-col">
+        <div class="relative aspect-[3/2] overflow-hidden bg-light-surface-container dark:bg-dark-surface-container">
           ${foodImageWithFallback(item.imageUrl, item.foodName, 'w-full h-full object-cover group-hover:scale-105', false, { isPackaged: Boolean(item.packaged), category: item.category })}
-          <div class="absolute top-3 left-3">${suitabilityBadge(item.suitabilityStatus)}</div>
-          <div class="absolute top-3 right-3">${sourceBadge(item.dataSource)}</div>
-        </div>
-        <div class="p-5 space-y-3">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">${escapeHtml(item.foodName)}</h3>
-              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <div class="absolute top-2.5 left-2.5">${suitabilityBadge(item.suitabilityStatus)}</div>
+          <div class="absolute top-2.5 right-2.5">${sourceBadge(item.dataSource)}</div>
+          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-3.5 pt-12 pb-2.5 flex items-end justify-between gap-3 text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.55)]">
+            <div class="min-w-0">
+              <h3 class="font-headline text-title-md leading-tight truncate">${escapeHtml(item.foodName)}</h3>
+              <p class="text-label-sm text-white/85 truncate">
                 ${escapeHtml(item.servingDescription || `${item.servingGrams || 100} g`)} · ${new Date(item.scannedAt).toLocaleDateString()}
               </p>
             </div>
-            <div class="text-right font-mono tabular-nums">
-              <span class="text-title-md font-bold text-calories">${formatNumber(item.caloriesKcal)}</span>
-              <span class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"> kcal</span>
-            </div>
+            <p class="font-mono tabular-nums shrink-0 text-right leading-none">
+              <span class="text-title-md font-bold">${formatNumber(item.caloriesKcal)}</span>
+              <span class="text-label-sm text-white/85"> kcal</span>
+            </p>
           </div>
+        </div>
 
-          <div class="grid grid-cols-3 gap-2 pt-1 text-center">
-            <div class="p-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container">
-              <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Protein</p>
-              <p class="font-mono text-label-lg tabular-nums">${formatNumber(item.proteinG, 1)}g</p>
-            </div>
-            <div class="p-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container">
-              <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Carbs</p>
-              <p class="font-mono text-label-lg tabular-nums">${formatNumber(item.carbsG, 1)}g</p>
-            </div>
-            <div class="p-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container">
-              <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Fat</p>
-              <p class="font-mono text-label-lg tabular-nums">${formatNumber(item.fatG, 1)}g</p>
-            </div>
+        <div class="p-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 font-mono text-label-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span>P ${formatNumber(item.proteinG, 1)}g</span>
+            <span class="text-light-outline-variant dark:text-dark-outline-variant">·</span>
+            <span>C ${formatNumber(item.carbsG, 1)}g</span>
+            <span class="text-light-outline-variant dark:text-dark-outline-variant">·</span>
+            <span>F ${formatNumber(item.fatG, 1)}g</span>
           </div>
-
-          <div class="flex items-center justify-end pt-2 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40">
-            <button type="button" data-view-scan="${item.id}" class="min-h-[44px] px-5 py-2 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container text-label-lg font-semibold inline-flex items-center gap-1.5">
-              <span>View Analysis</span>
-              ${icon('chevron-right', 'w-4 h-4')}
-            </button>
-          </div>
+          <button type="button" data-view-scan="${item.id}" class="min-h-[36px] px-1 rounded-full text-label-md font-semibold text-light-primary dark:text-dark-primary inline-flex items-center gap-0.5 hover:underline shrink-0" aria-label="View analysis for ${escapeHtml(item.foodName)}">
+            <span>Analysis</span>
+            ${icon('chevron-right', 'w-4 h-4')}
+          </button>
         </div>
       </article>`
       )

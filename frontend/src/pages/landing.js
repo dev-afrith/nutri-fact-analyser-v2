@@ -109,9 +109,9 @@ export function renderLandingPage(root) {
               <div class="w-11 h-11 rounded-md bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-tertiary dark:text-dark-tertiary flex items-center justify-center">
                 ${icon('scan', 'w-5 h-5')}
               </div>
-              <h3 class="font-headline text-headline-sm">9-Mode Food Scanner</h3>
+              <h3 class="font-headline text-headline-sm">Six ways to scan</h3>
               <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Live camera, image upload, URL fetch, barcode lookup, nutrition label OCR, and multi-food plate recognition.
+                A plate, a label, a barcode, a photo from your gallery, an image link, or a search by name — you confirm the food before anything is analysed.
               </p>
             </article>
 

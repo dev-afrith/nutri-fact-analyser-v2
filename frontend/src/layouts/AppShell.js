@@ -90,7 +90,7 @@ export function renderAppShell({ activeRoute, contentHtml, rightSidebarHtml = ''
                 </a>`
               : ''
           }
-          <button type="button" data-action="toggle-theme" class="flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 min-h-[44px] rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors" aria-label="Toggle color theme">
+          <button type="button" data-action="toggle-theme" aria-pressed="${effectiveTheme === 'dark'}" title="${effectiveTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}" class="flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 min-h-[44px] rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors" aria-label="${effectiveTheme === 'dark' ? 'Light Mode' : 'Dark Mode'}">
             ${icon(effectiveTheme === 'dark' ? 'sun' : 'moon', 'w-5 h-5')}
             <span class="hidden lg:inline text-label-lg">${effectiveTheme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
           </button>
@@ -112,7 +112,7 @@ export function renderAppShell({ activeRoute, contentHtml, rightSidebarHtml = ''
                 </button>`
               : ''
           }
-          <button type="button" data-action="toggle-theme" class="w-11 h-11 rounded-full flex items-center justify-center hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container" aria-label="Toggle color theme">
+          <button type="button" data-action="toggle-theme" aria-pressed="${effectiveTheme === 'dark'}" title="${effectiveTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}" class="w-11 h-11 rounded-full flex items-center justify-center hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container" aria-label="${effectiveTheme === 'dark' ? 'Light Mode' : 'Dark Mode'}">
             ${icon(effectiveTheme === 'dark' ? 'sun' : 'moon', 'w-5 h-5')}
           </button>
           <a href="#settings" class="w-11 h-11 rounded-full flex items-center justify-center hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container" aria-label="Settings">

@@ -1,7 +1,7 @@
 import { renderAppShell, bindShellEvents } from '../layouts/AppShell.js';
 import { icon } from '../utils/icons.js';
 import { api } from '../services/api.js';
-import { getActiveProfile, setState } from '../state/store.js';
+import { getActiveProfile, getState, setState } from '../state/store.js';
 import { foodImageWithFallback, sourceBadge, skeletonCard, emptyState, errorState } from '../components/ui.js';
 import { resolveFoodImage, isFallbackImage } from '../utils/imageResolver.js';
 import { showToast } from '../components/feedback.js';
@@ -264,6 +264,7 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
     grid.innerHTML = items
       .map(
         (f) => {
+          const { token } = getState();
           const resolvedImg = resolveFoodImage(f.imageUrl, f.name, { isPackaged: Boolean(f.packaged), category: f.category });
           const isUnavailable = isFallbackImage(resolvedImg);
           const imgSourceText = isUnavailable
@@ -272,11 +273,13 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
               ? 'External verified photo'
               : 'Reference photo';
           return `
-      <article class="explore-card tilt-card group rounded-xl glass-panel overflow-hidden shadow-ambient flex flex-col">
+      <article class="explore-card tilt-card group rounded-xl glass-panel overflow-hidden shadow-ambient flex flex-col cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
+        data-analyze-food="${escapeHtml(f.name)}" data-food-id="${f.id || ''}" data-packaged="${Boolean(f.packaged)}" data-image="${escapeHtml(f.imageUrl || '')}"
+        role="button" tabindex="0" aria-label="${token ? 'Analyse' : 'Sign in to analyse'} ${escapeHtml(f.name)}">
         <div class="relative ${isUnavailable ? 'h-32' : 'aspect-[4/3]'} overflow-hidden bg-light-surface-container dark:bg-dark-surface-container">
           ${foodImageWithFallback(f.imageUrl, f.name, 'w-full h-full object-cover group-hover:scale-105', false, { isPackaged: Boolean(f.packaged), category: f.category })}
           <div class="absolute top-2.5 right-2.5">${sourceBadge(f.dataSource)}</div>
-          <span class="absolute bottom-2 left-2.5 px-2 py-0.5 rounded-full bg-black/55 text-white text-[10px] font-medium backdrop-blur-sm">${imgSourceText}</span>
+          <span class="absolute bottom-2 left-2.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-label-sm font-medium backdrop-blur-sm">${imgSourceText}</span>
         </div>
         <div class="p-4 flex-1 flex flex-col justify-between gap-3">
           <div class="space-y-1">
@@ -284,13 +287,17 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
             <h2 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">${escapeHtml(f.name)}</h2>
             ${f.brand ? `<p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">Brand: ${escapeHtml(f.brand)}</p>` : ''}
           </div>
-          <div class="flex items-center justify-between text-body-sm font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            <span>${formatNumber(f.caloriesPer100g)} kcal/100g</span>
-            <span>P: ${formatNumber(f.proteinPer100g, 1)}g</span>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 font-mono text-label-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span>${formatNumber(f.caloriesPer100g)} kcal</span>
+              <span class="text-light-outline-variant dark:text-dark-outline-variant">·</span>
+              <span>P ${formatNumber(f.proteinPer100g, 1)}g</span>
+            </div>
+            <span class="inline-flex items-center gap-0.5 min-h-[32px] px-3 rounded-full bg-light-primary-container/80 dark:bg-dark-primary-container/60 text-light-on-primary-container dark:text-dark-on-primary-container text-label-md font-semibold shrink-0 transition-colors group-hover:bg-light-primary-container dark:group-hover:bg-dark-primary-container">
+              ${token ? 'Analyse' : 'Sign in'}
+              ${icon('chevron-right', 'w-3.5 h-3.5')}
+            </span>
           </div>
-          <button type="button" data-analyze-food="${escapeHtml(f.name)}" data-food-id="${f.id || ''}" data-packaged="${Boolean(f.packaged)}" data-image="${escapeHtml(f.imageUrl || '')}" class="w-full min-h-[44px] rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container text-label-lg font-semibold hover:opacity-90">
-            View Analysis
-          </button>
         </div>
       </article>`;
         }
@@ -299,23 +306,30 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
 
     animateStaggerCards('.explore-card', grid);
     initCardTilt('.tilt-card', grid);
-    grid.querySelectorAll('[data-analyze-food]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
+    grid.querySelectorAll('[data-analyze-food]').forEach((el) => {
+      const run = async () => {
         if (searchQuery.trim().length >= 2) saveRecentSearch(searchQuery.trim());
         const profile = getActiveProfile();
         try {
           const analysis = await api.analyzeFood({
             profileId: profile?.id,
-            foodName: btn.dataset.analyzeFood,
-            foodId: btn.dataset.foodId ? Number(btn.dataset.foodId) : null,
-            isPackaged: btn.dataset.packaged === 'true',
-            imageUrl: btn.dataset.image || null,
+            foodName: el.dataset.analyzeFood,
+            foodId: el.dataset.foodId ? Number(el.dataset.foodId) : null,
+            isPackaged: el.dataset.packaged === 'true',
+            imageUrl: el.dataset.image || null,
             servingGrams: 100,
           });
           setState({ currentAnalysis: analysis });
           navigate('analysis');
         } catch (err) {
           showToast(err.message || 'Could not analyse food.', 'error');
+        }
+      };
+      el.addEventListener('click', run);
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          run();
         }
       });
     });
