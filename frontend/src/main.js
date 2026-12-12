@@ -3,6 +3,8 @@ import { initThemeListener } from './utils/theme.js';
 import { getState, setState } from './state/store.js';
 import { api } from './services/api.js';
 import { killMotion } from './animations/motion.js';
+import { mountNutriAi } from './components/nutriAi.js';
+import { showToast } from './components/feedback.js';
 
 import { renderLandingPage } from './pages/landing.js';
 import { renderLoginPage } from './pages/login.js';
@@ -19,6 +21,9 @@ import { renderPrivacyPage, renderTermsPage } from './pages/legal.js';
 
 const appRoot = document.getElementById('app');
 let activeCleanup = () => {};
+let nutriAi = null;
+
+const AI_ROUTES = new Set(['home', 'explore', 'scanner', 'analysis', 'alternatives', 'history', 'profile', 'settings']);
 
 const PROTECTED_ROUTES = new Set(['home', 'onboarding', 'scanner', 'analysis', 'alternatives', 'history', 'profile', 'settings']);
 
@@ -129,13 +134,25 @@ async function bootstrap() {
         profiles: profiles || [],
         activeProfileId: getState().activeProfileId || profiles?.[0]?.id || null,
       });
-    } catch {
-      // Token expired or backend offline; api.js clears session on 401
+    } catch (err) {
+      // 401 is handled inside api.js by clearing the session. Anything else —
+      // a misrouted API, an offline backend — is worth saying out loud.
+      if (err && err.status && err.status !== 401) {
+        showToast(err.message || 'Could not load your data. Please try again.', 'error');
+      }
     }
   }
 
   window.addEventListener('hashchange', renderRoute);
   renderRoute();
+
+  nutriAi = mountNutriAi();
+  const syncAi = () => {
+    const { route } = parseHash();
+    nutriAi.setVisible(AI_ROUTES.has(route) && Boolean(getState().token));
+  };
+  window.addEventListener('hashchange', syncAi);
+  syncAi();
 }
 
 bootstrap();

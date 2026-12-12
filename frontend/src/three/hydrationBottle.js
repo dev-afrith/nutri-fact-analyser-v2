@@ -23,25 +23,26 @@ export async function mountHydrationBottle(container, initialRatio = 0) {
   }
 
   let THREE;
-  let RoomEnvironment;
   try {
     THREE = await import('three');
-    const envMod = await import('three/examples/jsm/environments/RoomEnvironment.js');
-    RoomEnvironment = envMod.RoomEnvironment;
   } catch {
     return mountStaticSvgBottle(container, clamped);
   }
 
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({
+      antialias: (window.devicePixelRatio || 1) < 2,
+      alpha: true,
+      powerPreference: 'default',
+    });
   } catch {
     return mountStaticSvgBottle(container, clamped);
   }
 
   const width = container.clientWidth || 200;
   const height = container.clientHeight || 220;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(width, height);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
@@ -49,9 +50,6 @@ export async function mountHydrationBottle(container, initialRatio = 0) {
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const pmremGenerator = new THREE.PMREMGenerator(renderer);
-  const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = envTex;
 
   const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 50);
   camera.position.set(0, 0.25, 5.15);
@@ -275,11 +273,14 @@ export async function mountHydrationBottle(container, initialRatio = 0) {
   window.addEventListener('resize', onResize);
 
   let animId = 0;
+  let frame = 0;
   const clock = new THREE.Clock();
 
   function animate() {
     animId = requestAnimationFrame(animate);
+    frame += 1;
     if (!isVisible || document.hidden) return;
+    if (frame % 2) return; // ~30 fps is plenty for a still-life bottle
 
     const t = clock.getElapsedTime();
     currentRatio += (targetRatio - currentRatio) * 0.08;
@@ -312,8 +313,6 @@ export async function mountHydrationBottle(container, initialRatio = 0) {
       window.removeEventListener('resize', onResize);
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerleave', onPointerLeave);
-      envTex.dispose();
-      pmremGenerator.dispose();
       shadowTex.dispose();
       renderer.dispose();
       scene.traverse((obj) => {

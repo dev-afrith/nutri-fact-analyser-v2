@@ -1,41 +1,73 @@
 import { icon } from '../utils/icons.js';
 import { escapeHtml } from '../utils/a11y.js';
 import { resolveFoodImage, NEUTRAL_FALLBACK, PACKAGED_FALLBACK } from '../utils/imageResolver.js';
+import { evaluateFood, flagLabel } from '../utils/profileRules.js';
+
+const SOURCE_LABELS = {
+  VERIFIED: 'Our food database',
+  USDA: 'USDA FoodData Central',
+  'USDA FOODDATA CENTRAL': 'USDA FoodData Central',
+  PRODUCT_LABEL: 'Product label',
+  OCR: 'Read from the label',
+  AI_ESTIMATE: 'Estimated from the photo',
+  'AI ESTIMATE': 'Estimated from the photo',
+  UNAVAILABLE: 'No source',
+};
+
+export function sourceLabel(source) {
+  if (!source) return SOURCE_LABELS.UNAVAILABLE;
+  const key = String(source).toUpperCase();
+  if (SOURCE_LABELS[key]) return SOURCE_LABELS[key];
+  if (key.includes('USDA')) return SOURCE_LABELS.USDA;
+  if (key.includes('AI')) return SOURCE_LABELS.AI_ESTIMATE;
+  if (key.includes('LABEL')) return SOURCE_LABELS.PRODUCT_LABEL;
+  return 'Our food database';
+}
+
+// Kept for existing call sites: a quiet source line, not a badge.
+export function sourceBadge(source) {
+  return `<span class="text-label-sm font-normal text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80">${escapeHtml(sourceLabel(source))}</span>`;
+}
 
 export function suitabilityBadge(status) {
   const map = {
-    SUITABLE: {
-      label: 'Generally Suitable',
-      cls: 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container',
-      iconName: 'check-circle',
-    },
-    MODERATION: {
-      label: 'Consume in Moderation',
-      cls: 'bg-moderation-container text-on-moderation-container dark:bg-amber-950/70 dark:text-amber-200',
-      iconName: 'alert',
-    },
-    AVOID: {
-      label: 'Avoid — Allergy / Restriction',
-      cls: 'bg-concern-container text-on-concern-container dark:bg-rose-950/70 dark:text-rose-200',
-      iconName: 'shield-alert',
-    },
-    INSUFFICIENT: {
-      label: 'Insufficient Information',
-      cls: 'bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant',
-      iconName: 'help',
-    },
+    SUITABLE: { label: 'Suitable', dot: 'bg-light-primary dark:bg-dark-primary' },
+    MODERATION: { label: 'In moderation', dot: 'bg-moderation' },
+    AVOID: { label: 'Avoid', dot: 'bg-concern' },
+    INSUFFICIENT: { label: 'Unknown', dot: 'bg-light-outline dark:bg-dark-outline' },
   };
   const cfg = map[status] || map.INSUFFICIENT;
-  return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-md ${cfg.cls}">${icon(cfg.iconName, 'w-3.5 h-3.5')}${escapeHtml(cfg.label)}</span>`;
+  return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest/95 dark:bg-dark-surface-container/95 backdrop-blur-sm text-label-md font-medium text-light-on-surface dark:text-dark-on-surface">
+    <span class="w-1.5 h-1.5 rounded-full ${cfg.dot}"></span>${escapeHtml(cfg.label)}</span>`;
 }
 
-export function sourceBadge(source) {
-  const label = source || 'Data Unavailable';
-  const isAi = label.toLowerCase().includes('ai');
-  const cls = isAi
-    ? 'bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container'
-    : 'bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container';
-  return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-label-sm ${cls}">${icon(isAi ? 'sparkles' : 'check', 'w-3 h-3')}${escapeHtml(label)}</span>`;
+export function profileFlag(food, profile) {
+  const result = evaluateFood(food, profile);
+  if (!result || result.level === 'ok') return '';
+  const label = flagLabel(result);
+  if (!label) return '';
+  const avoid = result.level === 'avoid';
+  const cls = avoid ? 'text-concern' : 'text-moderation';
+  const dot = avoid ? 'bg-concern' : 'bg-moderation';
+  const detail = result.flags[0]?.detail || '';
+  return `<span class="inline-flex items-center gap-1.5 text-label-sm font-medium ${cls}" title="${escapeHtml(detail)}">
+    <span class="w-1.5 h-1.5 rounded-full ${dot}"></span>${escapeHtml(label)}</span>`;
+}
+
+export function profileNotice(food, profile) {
+  const result = evaluateFood(food, profile);
+  if (!result || result.level === 'ok') return '';
+  const avoid = result.level === 'avoid';
+  const shell = avoid
+    ? 'bg-concern-container border-concern/30 text-on-concern-container dark:bg-dark-error-container/40 dark:text-dark-on-error-container'
+    : 'bg-moderation-container border-moderation/30 text-on-moderation-container dark:bg-amber-950/40 dark:text-amber-100';
+  return `<div role="status" class="rounded-lg border p-4 space-y-1.5 ${shell}">
+    <p class="text-label-md font-semibold">${avoid ? 'Does not fit this profile' : 'Fits with care'}</p>
+    <ul class="space-y-1">
+      ${result.flags.map((f) => `<li class="text-body-sm">${escapeHtml(f.label)} — ${escapeHtml(f.detail)}</li>`).join('')}
+    </ul>
+    ${result.swap ? `<p class="text-body-sm">Try instead: ${escapeHtml(result.swap)}</p>` : ''}
+  </div>`;
 }
 
 export function skeletonCard(count = 3) {

@@ -58,6 +58,20 @@ export function renderOnboardingPage(root, navigate) {
             </div>
           </div>
 
+          ${
+            step === 1
+              ? `<aside class="rounded-lg bg-tint-mint dark:bg-dark-tint-mint border border-light-outline-variant dark:border-dark-outline-variant p-4 mb-5">
+                  <p class="text-label-md uppercase tracking-[0.12em] text-light-on-surface-variant dark:text-dark-on-surface-variant">What you get at the end</p>
+                  <p class="font-headline text-title-md mt-1">Every scan answers three things</p>
+                  <ul class="mt-2 space-y-1 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <li>What is in it — calories, macros, fibre, sodium.</li>
+                    <li>Whether it suits this profile — checked against the conditions and allergies you pick in step 3.</li>
+                    <li>What to eat instead, at the same portion.</li>
+                  </ul>
+                </aside>`
+              : ''
+          }
+
           <form id="onboarding-form" class="space-y-5">
             ${
               step === 1

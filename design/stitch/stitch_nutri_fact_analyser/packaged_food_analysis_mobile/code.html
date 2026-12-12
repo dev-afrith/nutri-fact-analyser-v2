@@ -1,0 +1,266 @@
+<!DOCTYPE html><html lang="en" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nutri Fact Analyser — Packaged Food Analysis (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'calories': '#C2410C',
+        'on-calories': '#FFFFFF',
+        'calories-container': '#FFF7ED',
+        'on-calories-container': '#9A3412',
+        'concern': '#BE123C',
+        'on-concern': '#FFFFFF',
+        'concern-container': '#FFF1F2',
+        'on-concern-container': '#881337',
+        'moderation': '#B45309',
+        'on-moderation': '#FFFFFF',
+        'moderation-container': '#FFFBEB',
+        'on-moderation-container': '#78350F',
+        'alternatives': '#0F766E',
+        'on-alternatives': '#FFFFFF',
+        'alternatives-container': '#F0FDFA',
+        'on-alternatives-container': '#134E4A',
+        'light-primary': '#006948',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E7F7EE',
+        'light-on-primary-container': '#003825',
+        'light-secondary': '#006398',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E7F2FF',
+        'light-on-secondary-container': '#003351',
+        'light-tertiary': '#712AE2',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#F3EBFF',
+        'light-on-tertiary-container': '#3F008E',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FBF9F6',
+        'light-on-background': '#1B1C1A',
+        'light-surface': '#FBF9F6',
+        'light-surface-dim': '#EAE7E1',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F2EC',
+        'light-surface-container': '#EFEDE7',
+        'light-surface-container-high': '#E8E5DF',
+        'light-surface-container-highest': '#E1DED7',
+        'light-on-surface': '#1B1C1A',
+        'light-surface-variant': '#D8E6DC',
+        'light-on-surface-variant': '#3D4A42',
+        'light-outline': '#6D7A72',
+        'light-outline-variant': '#D6D3CD',
+        'light-inverse-surface': '#1E2430',
+        'light-inverse-on-surface': '#F2F0ED',
+        'light-inverse-primary': '#68DBA9',
+        'light-shadow': '#0F172A',
+        'light-scrim': '#0B1120',
+        'dark-primary': '#68DBA9',
+        'dark-on-primary': '#003825',
+        'dark-primary-container': '#064E3B',
+        'dark-on-primary-container': '#BEFFDC',
+        'dark-secondary': '#93CCFF',
+        'dark-on-secondary': '#003351',
+        'dark-secondary-container': '#0C4A6E',
+        'dark-on-secondary-container': '#E7F2FF',
+        'dark-tertiary': '#D2BBFF',
+        'dark-on-tertiary': '#3F008E',
+        'dark-tertiary-container': '#4C1D95',
+        'dark-on-tertiary-container': '#F3EBFF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0B1120',
+        'dark-on-background': '#E2E8F0',
+        'dark-surface': '#0B1120',
+        'dark-surface-dim': '#070B14',
+        'dark-surface-bright': '#1E293B',
+        'dark-surface-container-lowest': '#070B14',
+        'dark-surface-container-low': '#111827',
+        'dark-surface-container': '#161F30',
+        'dark-surface-container-high': '#1E293B',
+        'dark-surface-container-highest': '#273549',
+        'dark-on-surface': '#F1F5F9',
+        'dark-surface-variant': '#1E293B',
+        'dark-on-surface-variant': '#CBD5E1',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#334155',
+        'dark-inverse-surface': '#F1F5F9',
+        'dark-inverse-on-surface': '#0F172A',
+        'dark-inverse-primary': '#006948',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.025em', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.02em', fontWeight: '800' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.015em', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.01em', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.005em', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0em', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.01em', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.03em', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0em', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+        'nutrient-fill': '600ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'nutrient-fill': '80ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'nutrient-fill': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    @keyframes scanPulse {
+      0%, 100% { transform: scale(1); opacity: 0.45; }
+      50% { transform: scale(1.16); opacity: 0; }
+    }
+    .animate-scan-pulse { animation: scanPulse 2.4s ease-out infinite; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col pb-24 bg-light-surface dark:bg-dark-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="sticky top-0 z-20 bg-light-surface/90 dark:bg-dark-surface/90 backdrop-blur-md border-b border-light-outline-variant/50 px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <a href="#scanner" aria-label="Back" class="w-9 h-9 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 flex items-center justify-center">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        </a>
+        <div class="flex flex-col">
+          <h1 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface leading-tight">Packaged Analysis</h1>
+          <span class="font-mono text-mono-md text-light-on-surface-variant">8901425008124</span>
+        </div>
+      </div>
+      <button type="button" class="px-3.5 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md">Save</button>
+    </header>
+
+    <main class="px-4 py-4 flex flex-col gap-4">
+      <section class="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 overflow-hidden shadow-md">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrAZai_vtCVkbDscaqF10uFXAFhcHJcOpuAK-V49y57FVtwZJEdWqQJpN7WFwGapD_kjf6sUYXPaimP1VPwwAM-vpZicDzGDxSMDxgKHkKk5Lj_oaanFUd9flOBD-u6atzdYj-aPWWGzpRk4AqAcPd0RVWx3TeZS0qD4IfzMjFCvn-46He_hQ5XEWHmTmxq8amMi-SSTSmwPxsMn8NZnpW7KOuXvGpFMy7L_qYkc69jMASKlzuT4ds3ALVDcxuLzdQ" alt="HarvestCrunch Oats and Honey Bar" class="w-full aspect-[4/3] object-cover">
+        <div class="p-4 flex flex-col gap-3">
+          <div>
+            <span class="font-label text-label-md text-light-primary">HarvestCrunch Foods · 40g bar</span>
+            <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">Oats &amp; Honey Crunchy Bar</h2>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="p-2 rounded-sm bg-concern-container text-on-concern-container flex flex-col">
+              <span class="font-label text-label-md">Sugar</span>
+              <span class="font-title text-title-md tabular-nums">11.0 g</span>
+            </div>
+            <div class="p-2 rounded-sm bg-moderation-container text-on-moderation-container flex flex-col">
+              <span class="font-label text-label-md">Sodium</span>
+              <span class="font-title text-title-md tabular-nums">185 mg</span>
+            </div>
+            <div class="p-2 rounded-sm bg-calories-container text-on-calories-container flex flex-col">
+              <span class="font-label text-label-md">Energy</span>
+              <span class="font-title text-title-md tabular-nums">190 kcal</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="rounded-xl bg-concern-container text-on-concern-container p-4 flex flex-col gap-1">
+        <span class="font-title text-title-md">Caution: Contains Whey Milk Solids</span>
+        <p class="font-body text-body-sm">Conflicts with Mild Lactose Sensitivity. High added sugar. Advisory only.</p>
+      </div>
+
+      <section class="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 p-4 shadow-sm flex flex-col gap-3">
+        <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Healthier Swaps</h3>
+        <div class="flex items-center gap-3 p-2.5 rounded-lg bg-alternatives-container text-on-alternatives-container">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAqjL_S4om-VgVBOdcAJAuP2-TVqZ28C6qqyEHiq0BDTRh1kB0VGcnUupFUioH0rSDPgxP4UW_dRERr55OCW9rTRM47ezQAZstjS4zl-fx_6ltc70oL7CQyrikkxEkc6Cewx6kxwYAbgEznM7-CNR_UtnTziYT3fW8-MSdQGXc5OoCeupfpzIVoupBnUR-ag7lyZ9tWfaRDukC62hkeaFRQ_gR34lgNb6T6QRfXawEXYvbas-NVJfaLdwbYriNX" alt="MilletVeda Bar" class="w-12 h-12 rounded-md object-cover">
+          <div class="flex flex-col">
+            <span class="font-title text-title-md">MilletVeda Ragi Bar</span>
+            <span class="font-body text-body-sm tabular-nums">148 kcal · 1.2g Sugar · Dairy-free</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 p-2.5 rounded-lg bg-light-primary-container text-light-on-primary-container">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrA3TdNkw7mSNYZicvRkbMKidK7AIgPg7bKw9umCsvsYGazYqD0NcA5Gun3tu7z9YgJqAbpNif_6UL_h3uMkXj3-ILJrSKswpWpNtOuHDd2PWAWoqrwzPSAIh1DXUV7TipcmRXZcjCIjyEEYrVy3VnkEw7cRnm0xiBD27ZNPN_YxhWB3pMAFwLktmSH6gVN8Hh4ku3gt8w8E4mFTixWrBwORgXGovgC-JBG4WF-LU0lwxUlBBrz1itMCKyPQ" alt="Kondakadalai Sundal" class="w-12 h-12 rounded-md object-cover">
+          <div class="flex flex-col">
+            <span class="font-title text-title-md">Kondakadalai Sundal (Natural)</span>
+            <span class="font-body text-body-sm tabular-nums">138 kcal · 0g Added Sugar</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav aria-label="Mobile navigation" class="fixed bottom-0 inset-x-0 z-30 bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border-t border-light-outline-variant/60 px-3 py-2 flex items-center justify-around">
+      <a href="#home" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">home</span>
+        <span class="font-label text-label-md">Home</span>
+      </a>
+      <a href="#explore" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">explore</span>
+        <span class="font-label text-label-md">Explore</span>
+      </a>
+      <div class="relative -mt-7 flex flex-col items-center">
+        <span class="absolute inset-0 rounded-full bg-light-primary/30 animate-scan-pulse" aria-hidden="true"></span>
+        <a href="#scan" aria-label="Scan food" class="relative w-16 h-16 rounded-full bg-gradient-to-br from-light-primary to-alternatives text-light-on-primary shadow-xl ring-4 ring-light-surface flex flex-col items-center justify-center">
+          <span class="material-symbols-outlined text-[26px]" aria-hidden="true">center_focus_strong</span>
+          <span class="font-label text-label-sm leading-none">Scan</span>
+        </a>
+      </div>
+      <a href="#history" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">history</span>
+        <span class="font-label text-label-md">History</span>
+      </a>
+      <a href="#profile" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">person</span>
+        <span class="font-label text-label-md">Profile</span>
+      </a>
+    </nav>
+  </div>
+
+
+</body></html>

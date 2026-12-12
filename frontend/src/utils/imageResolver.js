@@ -1,5 +1,8 @@
 import { API_ORIGIN } from '../services/api.js';
 
+// Note: curd/yogurt has no entry on purpose — /images/foods/curd.jpg is a
+// photograph of paneer. Until a real curd photo replaces it, those foods fall
+// back to the neutral placeholder rather than showing the wrong dish.
 const LOCAL_FOOD_MAP = [
   { keywords: ['masala dosa', 'dosa'], path: '/images/foods/masala-dosa.jpg' },
   { keywords: ['idli', 'ragi idli'], path: '/images/foods/idli.jpg' },
@@ -31,7 +34,6 @@ const LOCAL_FOOD_MAP = [
   { keywords: ['plain rice', 'white rice', 'steamed rice', 'cooked rice', 'brown rice', 'basmati rice', 'rice'], path: '/images/foods/rice.jpg', exactOnlyForLast: true },
   { keywords: ['oats', 'oatmeal'], path: '/images/foods/oats.jpg' },
   { keywords: ['quinoa'], path: '/images/foods/quinoa.jpg' },
-  { keywords: ['curd', 'yogurt', 'dahi'], path: '/images/foods/curd.jpg' },
   { keywords: ['milk'], path: '/images/foods/milk.jpg' },
   { keywords: ['egg', 'eggs'], path: '/images/foods/eggs.jpg' },
   { keywords: ['almond', 'almonds'], path: '/images/foods/almonds.jpg' },

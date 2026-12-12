@@ -15,11 +15,8 @@ export function renderLoginPage(root, navigate) {
     root.innerHTML = `
       <div class="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-light-surface dark:bg-dark-surface botanical-mesh page-enter">
         <!-- Desktop Split-Screen Editorial Botanical Showcase (55%) -->
-        <div class="hidden lg:flex lg:col-span-6 xl:col-span-7 relative overflow-hidden p-10 xl:p-14 flex-col justify-between bg-gradient-to-br from-light-primary-container/90 via-light-secondary-container/70 to-light-tertiary-container/65 dark:from-dark-primary-container/50 dark:via-dark-surface-container dark:to-dark-tertiary-container/45 border-r border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+        <div class="hidden lg:flex lg:col-span-6 xl:col-span-7 relative overflow-hidden p-10 xl:p-14 flex-col justify-between bg-light-surface-container-low dark:bg-dark-surface-container border-r border-light-outline-variant/40 dark:border-dark-outline-variant/40">
           <!-- Ambient decorative orbs -->
-          <div class="pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-light-primary/15 dark:bg-dark-primary/15 blur-3xl"></div>
-          <div class="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-light-tertiary/15 dark:bg-dark-tertiary/15 blur-3xl"></div>
-
           <div class="relative z-10 flex items-center justify-between">
             <a href="#/" class="flex items-center gap-3">
               <div class="w-11 h-11 rounded-md bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-high flex items-center justify-center shadow-sm border border-light-outline-variant/40">
@@ -27,51 +24,29 @@ export function renderLoginPage(root, navigate) {
               </div>
               <div>
                 <p class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">Nutri Fact Analyser</p>
-                <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Botanical Precision Intelligence</p>
+                <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Personal nutrition</p>
               </div>
             </a>
-            <span class="px-3.5 py-1.5 rounded-full glass-panel text-label-md font-semibold text-light-primary dark:text-dark-primary">
-              ${icon('sparkles', 'w-3.5 h-3.5 inline mr-1')} Personalized Nutrition
-            </span>
           </div>
 
-          <!-- Editorial Layered Food Composition (Dominant Hero + 2 Overlapping Accents) -->
-          <div class="relative z-10 my-auto py-8 max-w-xl mx-auto w-full">
-            <div class="relative rounded-2xl overflow-hidden shadow-ambient-lg aspect-[16/10] border border-white/60 dark:border-dark-outline-variant/50">
-              <img src="/images/foods/idli.jpg" alt="Steamed South Indian Idli with Sambar" class="w-full h-full object-cover" />
-              <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
-              <div class="absolute bottom-4 left-4 right-4 flex items-center justify-between text-white">
-                <div>
-                  <p class="text-label-sm uppercase tracking-wider opacity-90">Tamil Nadu & Global Foods</p>
-                  <p class="font-headline text-headline-sm">Real Food Intelligence</p>
-                </div>
-                <span class="px-3 py-1 rounded-full bg-light-primary text-white font-mono text-label-sm font-semibold shadow-sm">146 kcal / 100g</span>
+          <!-- Editorial food photograph -->
+          <div class="relative z-10 my-auto py-8 max-w-lg mx-auto w-full">
+            <figure class="rounded-lg overflow-hidden bg-light-surface-container dark:bg-dark-surface-container">
+              <div class="aspect-[4/3]">
+                <img src="/images/foods/idli.jpg" alt="Steamed idli with sambar and coconut chutney on a steel plate" class="w-full h-full object-cover" />
               </div>
-            </div>
+              <figcaption class="flex items-center justify-between gap-3 px-4 py-3 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant border-t border-light-outline-variant dark:border-dark-outline-variant">
+                <span>Idli with sambar · 2 pieces</span>
+                <span class="font-mono tabular-nums">175 kcal</span>
+              </figcaption>
+            </figure>
 
-            <!-- Overlapping Accent Food Cards -->
-            <div class="hidden xl:block absolute -top-5 -right-6 w-36 rounded-xl overflow-hidden shadow-ambient-lg border-2 border-white dark:border-dark-surface-container-high rotate-3">
-              <img src="/images/foods/guava.jpg" alt="Fresh Guava" class="w-full h-24 object-cover" />
-              <div class="px-2.5 py-1.5 bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-center">
-                <p class="text-[11px] font-semibold text-light-primary dark:text-dark-primary">Vit C · 228 mg</p>
-              </div>
-            </div>
-
-            <div class="hidden xl:block absolute -top-5 -left-6 w-36 rounded-xl overflow-hidden shadow-ambient-lg border-2 border-white dark:border-dark-surface-container-high -rotate-3">
-              <img src="/images/foods/avocado.jpg" alt="Fresh Avocado" class="w-full h-24 object-cover" />
-              <div class="px-2.5 py-1.5 bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-center">
-                <p class="text-[11px] font-semibold text-alternatives">Healthy Fats</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="relative z-10 glass-panel rounded-xl p-5 flex items-center justify-between gap-4">
-            <div class="space-y-1">
-              <p class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">Scan. Confirm Allergies. Swap Smarter.</p>
-              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Isolated family health profiles, hydration tracking, and equivalent local alternatives.
-              </p>
-            </div>
+            <p class="mt-8 font-display text-headline-md text-light-on-surface dark:text-dark-on-surface max-w-md">
+              One meal at a time, with the numbers to back it up.
+            </p>
+            <p class="mt-3 text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md">
+              Family profiles stay separate. Allergies and conditions are checked before any food is called suitable.
+            </p>
           </div>
         </div>
 

@@ -5,6 +5,29 @@ import { getActiveProfile, setState } from '../state/store.js';
 import { suitabilityBadge, sourceBadge, foodImageWithFallback, skeletonCard, emptyState, errorState } from '../components/ui.js';
 import { showToast, showConfirmDialog } from '../components/feedback.js';
 import { escapeHtml, formatNumber } from '../utils/a11y.js';
+import { evaluateFood } from '../utils/profileRules.js';
+
+function weeklySummary(items, profile) {
+  const now = new Date();
+  const weekAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+  const week = items.filter((i) => i.scannedAt && new Date(i.scannedAt) >= weekAgo);
+  if (!week.length) return null;
+  const flagged = week.filter((i) => i.suitabilityStatus === 'AVOID' || i.suitabilityStatus === 'MODERATION').length;
+  const kcal = week.reduce((t, i) => t + (typeof i.caloriesKcal === 'number' ? i.caloriesKcal : 0), 0);
+  const counts = new Map();
+  week.forEach((i) => counts.set(i.foodName, (counts.get(i.foodName) || 0) + 1));
+  const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+
+  // Streak: consecutive days, counting back from today, that hold at least one scan.
+  const days = new Set(week.map((i) => new Date(i.scannedAt).toDateString()));
+  let streak = 0;
+  for (let d = 0; d < 7; d += 1) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - d);
+    if (days.has(day.toDateString())) streak += 1;
+    else if (d > 0) break;
+  }
+  return { week: week.length, flagged, kcal, top, streak };
+}
 
 export function renderHistoryPage(root, navigate) {
   const profile = getActiveProfile();
@@ -42,6 +65,29 @@ export function renderHistoryPage(root, navigate) {
     }
   }
 
+  function exportShoppingList() {
+    if (!savedAlts.length) return;
+    const lines = savedAlts.map(
+      (a) => `- ${a.alternativeFoodName} — ${formatNumber(a.equivalentServingGrams)} g${a.reason ? ` (${a.reason})` : ''}`
+    );
+    const text = [
+      `Shopping list — ${profile?.fullName || 'Nutri Fact Analyser'}`,
+      new Date().toLocaleDateString('en-IN'),
+      '',
+      ...lines,
+    ].join('\n');
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'shopping-list.txt';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('Shopping list downloaded.', 'success');
+  }
+
   function render() {
     let bodyHtml = '';
     if (!profile) {
@@ -57,8 +103,27 @@ export function renderHistoryPage(root, navigate) {
     } else if (errorMsg) {
       bodyHtml = errorState({ message: errorMsg, retryId: 'hist-retry' });
     } else if (tab === 'scans') {
+      const summary = weeklySummary(items, profile);
+      const summaryHtml = summary
+        ? `<section class="rounded-xl bg-tint-sky dark:bg-dark-tint-sky border border-light-outline-variant dark:border-dark-outline-variant p-5 space-y-3">
+            <div class="flex items-baseline justify-between gap-3">
+              <h2 class="font-headline text-headline-sm">This week</h2>
+              ${summary.streak > 1 ? `<span class="text-label-md font-medium text-light-primary dark:text-dark-primary">${summary.streak}-day streak</span>` : ''}
+            </div>
+            <dl class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              ${[
+                ['Scans', formatNumber(summary.week)],
+                ['Flagged', formatNumber(summary.flagged)],
+                ['Energy logged', `${formatNumber(summary.kcal)} kcal`],
+                ['Most scanned', summary.top ? `${escapeHtml(summary.top[0])} ×${summary.top[1]}` : '—'],
+              ]
+                .map(([label, value]) => `<div><dt class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${label}</dt><dd class="font-mono text-title-md tabular-nums mt-0.5">${value}</dd></div>`)
+                .join('')}
+            </dl>
+          </section>`
+        : '';
       bodyHtml = items.length
-        ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        ? summaryHtml + `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             ${items
               .map(
                 (item) => `
@@ -66,7 +131,6 @@ export function renderHistoryPage(root, navigate) {
                 <div class="relative aspect-[16/10] overflow-hidden bg-light-surface-container">
                   ${foodImageWithFallback(item.imageUrl, item.foodName, 'w-full h-full object-cover group-hover:scale-105', false, { isPackaged: Boolean(item.packaged), category: item.category })}
                   <div class="absolute top-2.5 left-2.5">${suitabilityBadge(item.suitabilityStatus)}</div>
-                  <div class="absolute top-2.5 right-2.5">${sourceBadge(item.dataSource)}</div>
                 </div>
                 <div class="p-4 flex-1 flex flex-col justify-between gap-3">
                   <div>
@@ -74,6 +138,7 @@ export function renderHistoryPage(root, navigate) {
                     <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       ${escapeHtml(item.servingDescription || `${item.servingGrams} g`)} · ${new Date(item.scannedAt).toLocaleDateString()}
                     </p>
+                    <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">Source: ${sourceBadge(item.dataSource)}</p>
                   </div>
                   <div class="flex items-center justify-between text-body-sm font-mono tabular-nums">
                     <span class="text-calories font-semibold">${formatNumber(item.caloriesKcal)} kcal</span>
@@ -132,6 +197,11 @@ export function renderHistoryPage(root, navigate) {
           <div class="flex gap-2">
             <button type="button" data-hist-tab="scans" class="min-h-[44px] px-4 py-2 rounded-full text-label-md font-semibold ${tab === 'scans' ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary' : 'border border-light-outline-variant'}">Scanned Foods</button>
             <button type="button" data-hist-tab="alternatives" class="min-h-[44px] px-4 py-2 rounded-full text-label-md font-semibold ${tab === 'alternatives' ? 'bg-alternatives text-on-alternatives' : 'border border-light-outline-variant'}">Saved Alternatives</button>
+            ${
+              tab === 'alternatives' && savedAlts.length
+                ? `<button type="button" id="export-alts-btn" class="min-h-[44px] px-4 py-2 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-label-md font-semibold inline-flex items-center gap-1.5">${icon('download', 'w-4 h-4')} Shopping list</button>`
+                : ''
+            }
           </div>
         </div>
 
@@ -156,6 +226,7 @@ export function renderHistoryPage(root, navigate) {
 
     root.innerHTML = renderAppShell({ activeRoute: 'history', contentHtml });
     bindShellEvents(root, () => render());
+    root.querySelector('#export-alts-btn')?.addEventListener('click', exportShoppingList);
 
     root.querySelectorAll('[data-hist-tab]').forEach((b) => {
       b.addEventListener('click', () => {

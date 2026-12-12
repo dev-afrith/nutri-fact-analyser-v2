@@ -13,7 +13,7 @@ export function renderProfilePage(root, navigate) {
   function render() {
     const contentHtml = `
       <div class="space-y-6">
-        <div class="rounded-xl bg-gradient-to-r from-light-tertiary-container/60 via-light-surface-container-lowest to-alternatives-container/60 dark:from-dark-tertiary-container/35 dark:via-dark-surface-container-low dark:to-teal-950/35 border border-light-tertiary/20 p-5 sm:p-6 shadow-ambient flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-light-outline-variant dark:border-dark-outline-variant pb-5">
           <div>
             <h1 class="font-headline text-headline-lg">Health & Family Profiles</h1>
             <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -31,17 +31,17 @@ export function renderProfilePage(root, navigate) {
             .map((p) => {
               const isSelected = active && p.id === active.id;
               return `
-              <div class="rounded-xl p-4 border transition-colors ${
+              <div class="rounded-lg p-4 border transition-colors ${
                 isSelected
-                  ? 'bg-light-primary-container/60 dark:bg-dark-primary-container/40 border-light-primary dark:border-dark-primary'
-                  : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-light-outline-variant/50 dark:border-dark-outline-variant/50'
+                  ? 'bg-light-surface-container-low dark:bg-dark-surface-container border-light-on-surface dark:border-dark-on-surface'
+                  : 'bg-transparent border-light-outline-variant dark:border-dark-outline-variant'
               }">
                 <div class="flex items-center justify-between gap-2 mb-2">
                   <div>
                     <p class="font-headline text-title-md">${escapeHtml(p.fullName)}</p>
                     <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${escapeHtml(p.relation || 'Member')} · ${p.age || '—'} yrs</p>
                   </div>
-                  ${isSelected ? `<span class="px-2.5 py-0.5 rounded-full bg-light-primary text-light-on-primary text-label-sm">Active</span>` : ''}
+                  ${isSelected ? `<span class="inline-flex items-center gap-1.5 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span class="w-1.5 h-1.5 rounded-full bg-light-primary dark:bg-dark-primary"></span>Active</span>` : ''}
                 </div>
                 <div class="flex items-center gap-2 pt-2">
                   ${
@@ -62,7 +62,7 @@ export function renderProfilePage(root, navigate) {
 
         ${
           active
-            ? `<section class="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 p-6 shadow-ambient space-y-5">
+            ? `<section class="rounded-lg glass-panel p-6 space-y-5">
                 <div class="flex items-center justify-between">
                   <h2 class="font-headline text-headline-sm">${escapeHtml(active.fullName)}'s Health Summary</h2>
                   <button type="button" id="toggle-edit-profile" class="min-h-[40px] px-4 rounded-full border border-light-outline-variant text-label-md inline-flex items-center gap-1.5">
@@ -79,19 +79,19 @@ export function renderProfilePage(root, navigate) {
                         </div>
                         <div>
                           <label class="block text-label-sm mb-1">Age</label>
-                          <input name="age" type="number" min="1" max="120" required value="${active.age || 28}" class="w-full min-h-[44px] rounded-DEFAULT font-mono" />
+                          <input name="age" type="number" min="1" max="120" required value="${escapeHtml(active.age || 28)}" class="w-full min-h-[44px] rounded-DEFAULT font-mono" />
                         </div>
                         <div>
                           <label class="block text-label-sm mb-1">Height (cm)</label>
-                          <input name="heightCm" type="number" step="0.1" required value="${active.heightCm || 170}" class="w-full min-h-[44px] rounded-DEFAULT font-mono" />
+                          <input name="heightCm" type="number" step="0.1" required value="${escapeHtml(active.heightCm || 170)}" class="w-full min-h-[44px] rounded-DEFAULT font-mono" />
                         </div>
                         <div>
                           <label class="block text-label-sm mb-1">Weight (kg)</label>
-                          <input name="weightKg" type="number" step="0.1" required value="${active.weightKg || 68}" class="w-full min-h-[44px] rounded-DEFAULT font-mono" />
+                          <input name="weightKg" type="number" step="0.1" required value="${escapeHtml(active.weightKg || 68)}" class="w-full min-h-[44px] rounded-DEFAULT font-mono" />
                         </div>
                         <div>
                           <label class="block text-label-sm mb-1">Daily Water Target (ml)</label>
-                          <input name="dailyWaterTargetMl" type="number" step="100" required value="${active.dailyWaterTargetMl || 2500}" class="w-full min-h-[44px] rounded-DEFAULT font-mono" />
+                          <input name="dailyWaterTargetMl" type="number" step="100" required value="${escapeHtml(active.dailyWaterTargetMl || 2500)}" class="w-full min-h-[44px] rounded-DEFAULT font-mono" />
                         </div>
                         <div>
                           <label class="block text-label-sm mb-1">Allergies (comma-separated)</label>
@@ -105,24 +105,29 @@ export function renderProfilePage(root, navigate) {
                           <button type="submit" class="min-h-[44px] px-6 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg font-semibold">Save Changes</button>
                         </div>
                       </form>`
-                    : `<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono tabular-nums">
-                        <div class="p-3 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container"><p class="text-label-sm opacity-75">BMI</p><p class="text-title-md font-bold">${formatNumber(active.bmi, 1)}</p></div>
-                        <div class="p-3 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container"><p class="text-label-sm opacity-75">BMR</p><p class="text-title-md font-bold">${formatNumber(active.bmr)} kcal</p></div>
-                        <div class="p-3 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container"><p class="text-label-sm opacity-75">Daily Calories</p><p class="text-title-md font-bold text-calories">${formatNumber(active.dailyCalorieTarget)} kcal</p></div>
-                        <div class="p-3 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container"><p class="text-label-sm opacity-75">Water Target</p><p class="text-title-md font-bold text-light-secondary dark:text-dark-secondary">${formatNumber(active.dailyWaterTargetMl)} ml</p></div>
-                      </div>
+                    : `<dl class="grid grid-cols-2 sm:grid-cols-4 gap-y-4 border-t border-light-outline-variant dark:border-dark-outline-variant pt-4">
+                        ${[
+                          ['BMI', formatNumber(active.bmi, 1)],
+                          ['BMR', `${formatNumber(active.bmr)} kcal`],
+                          ['Daily calories', `${formatNumber(active.dailyCalorieTarget)} kcal`],
+                          ['Water target', `${formatNumber(active.dailyWaterTargetMl)} ml`],
+                        ]
+                          .map(
+                            ([label, value]) => `<div>
+                              <dt class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${label}</dt>
+                              <dd class="font-mono text-title-md tabular-nums mt-0.5">${value}</dd>
+                            </div>`
+                          )
+                          .join('')}
+                      </dl>
                       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                         <div>
-                          <p class="text-label-md mb-1.5">Health Conditions</p>
-                          <div class="flex flex-wrap gap-1.5">
-                            ${(active.conditions || []).length ? active.conditions.map((c) => `<span class="px-3 py-1 rounded-full bg-moderation-container text-on-moderation-container text-label-sm">${escapeHtml(c)}</span>`).join('') : '<span class="text-body-sm opacity-70">None listed</span>'}
-                          </div>
+                          <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Health conditions</p>
+                          <p class="text-body-md mt-1">${(active.conditions || []).length ? active.conditions.map((c) => escapeHtml(c)).join(' · ') : 'None listed'}</p>
                         </div>
                         <div>
-                          <p class="text-label-md mb-1.5">Known Allergies</p>
-                          <div class="flex flex-wrap gap-1.5">
-                            ${(active.allergies || []).length ? active.allergies.map((a) => `<span class="px-3 py-1 rounded-full bg-concern-container text-on-concern-container text-label-sm">${escapeHtml(a)}</span>`).join('') : '<span class="text-body-sm opacity-70">None listed</span>'}
-                          </div>
+                          <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Known allergies</p>
+                          <p class="text-body-md mt-1">${(active.allergies || []).length ? active.allergies.map((a) => escapeHtml(a)).join(' · ') : 'None listed'}</p>
                         </div>
                       </div>`
                 }

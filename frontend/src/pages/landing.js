@@ -1,149 +1,179 @@
 import { icon } from '../utils/icons.js';
-import { mountLandingHero } from '../three/landingHero.js';
-import { animateStaggerCards, initCardTilt, initMagneticButtons, initScrollReveal } from '../animations/motion.js';
 import { cycleTheme, resolveEffectiveTheme, getThemePreference } from '../utils/theme.js';
 import { getState } from '../state/store.js';
 import { foodImageWithFallback, brandLogo } from '../components/ui.js';
+import { initScrollReveal } from '../animations/motion.js';
+
+const SHOWCASE = [
+  { name: 'Idli (Steamed)', kcal: '146 kcal / 100 g', note: 'Breakfast' },
+  { name: 'Guava', kcal: '68 kcal / 100 g', note: 'Fruit' },
+  { name: 'Masala Dosa', kcal: '206 kcal / 100 g', note: 'Cooked meal' },
+  { name: 'Curd', kcal: '61 kcal / 100 g', note: 'Dairy' },
+];
+
+const STEPS = [
+  { n: '01', title: 'Photograph the food', body: 'A plate, a packet, or the nutrition panel on the back.' },
+  { n: '02', title: 'Check the portion', body: 'Adjust grams or pieces before anything is calculated.' },
+  { n: '03', title: 'See what it means for you', body: 'Calories and macros against your profile, your allergies, your conditions.' },
+];
 
 export function renderLandingPage(root) {
-  let cleanupThree = () => {};
   const effectiveTheme = resolveEffectiveTheme(getThemePreference());
   const { token } = getState();
 
   root.innerHTML = `
-    <div class="min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface botanical-mesh page-enter">
-      <header class="sticky top-0 z-30 backdrop-blur-md bg-light-surface/80 dark:bg-dark-surface/80 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+    <div class="min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface page-enter">
+      <header class="sticky top-0 z-30 bg-light-surface/90 dark:bg-dark-surface/90 backdrop-blur border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
           <a href="#/" class="flex items-center gap-3">
-            ${brandLogo('w-10 h-10')}
-            <span class="font-headline text-title-md font-semibold tracking-tight">Nutri Fact Analyser</span>
+            ${brandLogo('w-9 h-9')}
+            <span class="font-title text-title-md font-semibold tracking-tight">Nutri Fact Analyser</span>
           </a>
-          <div class="flex items-center gap-3">
-            <button type="button" id="landing-theme-btn" class="w-11 h-11 rounded-full flex items-center justify-center hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container" aria-label="Toggle theme">
+          <div class="flex items-center gap-1 sm:gap-2">
+            <button type="button" id="landing-theme-btn" class="w-10 h-10 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container" aria-label="${effectiveTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}">
               ${icon(effectiveTheme === 'dark' ? 'sun' : 'moon', 'w-5 h-5')}
             </button>
-            <a href="#${token ? 'home' : 'login'}" class="magnetic-btn min-h-[44px] inline-flex items-center px-5 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg hover:opacity-95 shadow-ambient">
-              ${token ? 'Open App' : 'Sign In'}
+            <a href="#${token ? 'home' : 'login'}" class="min-h-[40px] inline-flex items-center px-4 rounded-full text-label-lg font-medium hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+              ${token ? 'Open app' : 'Sign in'}
+            </a>
+            <a href="#${token ? 'scanner' : 'login'}" class="min-h-[40px] inline-flex items-center px-5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg font-medium">
+              ${token ? 'Scan a meal' : 'Get started'}
             </a>
           </div>
         </div>
       </header>
 
-      <main id="main-content" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-16 space-y-20">
+      <main id="main-content">
         <!-- Hero -->
-        <section class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-          <div class="space-y-6">
-            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-panel text-light-on-primary-container dark:text-dark-on-primary-container text-label-md shadow-sm">
-              ${icon('sparkles', 'w-4 h-4 text-light-tertiary dark:text-dark-tertiary')}
-              Botanical Precision Nutrition Intelligence
-            </span>
-            <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-light-on-surface dark:text-dark-on-surface">
-              Scan. Understand.<br />
-              <span class="text-light-primary dark:text-dark-primary">Eat Better for Your Profile.</span>
+        <section class="max-w-6xl mx-auto px-5 sm:px-8 pt-12 pb-16 sm:pt-20 sm:pb-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+          <div class="lg:col-span-6">
+            <p class="text-label-md uppercase tracking-[0.14em] text-light-on-surface-variant dark:text-dark-on-surface-variant">Nutrition, without the guesswork</p>
+            <h1 class="mt-5 font-display text-display-lg-mobile sm:text-display-lg text-balance">
+              Know what is on your plate, and whether it suits you.
             </h1>
-            <p class="text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xl">
-              Identify natural foods, cooked Indian meals, and packaged products. Confirm allergies, evaluate health suitability, and discover comparable local alternatives.
+            <p class="mt-6 text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xl">
+              Scan an Indian meal, a fruit, or a packaged product. Get calories, macros and an allergy check against your family's health profiles — plus a local swap when something does not fit.
             </p>
-            <div class="flex flex-wrap items-center gap-4">
-              <a href="#${token ? 'scanner' : 'login'}" class="magnetic-btn min-h-[48px] inline-flex items-center gap-2 px-7 py-3 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg shadow-ambient-lg hover:opacity-95">
-                ${icon('camera', 'w-5 h-5')}
-                ${token ? 'Scan Food Now' : 'Get Started Free'}
+            <div class="mt-8 flex flex-wrap items-center gap-3">
+              <a href="#${token ? 'scanner' : 'login'}" class="min-h-[48px] inline-flex items-center gap-2 px-6 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg font-medium">
+                ${icon('camera', 'w-4 h-4')} Start with a photo
               </a>
-              <a href="#explore" class="min-h-[48px] inline-flex items-center gap-2 px-6 py-3 rounded-full glass-panel text-label-lg hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                ${icon('explore', 'w-5 h-5 text-alternatives')}
-                Explore Foods
+              <a href="#explore" class="min-h-[48px] inline-flex items-center gap-2 px-5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-label-lg font-medium hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+                Browse foods
               </a>
             </div>
-            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Educational nutrition guidance only — not a substitute for professional medical advice.
+            <p class="mt-6 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Educational guidance only. Not medical advice.
             </p>
           </div>
 
-          <div class="relative rounded-xl glass-panel p-4 shadow-ambient-lg">
-            <div id="landing-three-hero" class="w-full h-[320px] sm:h-[400px]"></div>
-            <div class="hidden sm:flex items-center justify-between px-4 py-2.5 mt-2 rounded-lg bg-light-surface-container-low/80 dark:bg-dark-surface-container/80 text-body-sm">
-              <span class="inline-flex items-center gap-1.5 font-medium">${icon('sparkles', 'w-4 h-4 text-light-primary dark:text-dark-primary')} Interactive 3D Botanical Stage</span>
-              <span class="font-mono text-label-sm text-light-outline">Move pointer to explore depth</span>
+          <div class="lg:col-span-6">
+            <figure class="rounded-lg overflow-hidden bg-light-surface-container dark:bg-dark-surface-container">
+              <div class="aspect-[4/3] sm:aspect-[5/4]">
+                ${foodImageWithFallback('/images/foods/idli.jpg', 'Idli with sambar and chutney on a steel plate', 'w-full h-full object-cover', true)}
+              </div>
+              <figcaption class="flex items-center justify-between gap-3 px-4 py-3 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant border-t border-light-outline-variant dark:border-dark-outline-variant">
+                <span>Idli with sambar · 2 pieces</span>
+                <span class="font-mono tabular-nums">175 kcal</span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- What a scan gives you -->
+        <section aria-labelledby="features-heading" class="border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
+            <h2 id="features-heading" class="font-headline text-headline-lg max-w-2xl">Three things every scan answers.</h2>
+            <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10">
+              ${[
+                ['What is in it', 'Calories, protein, carbohydrate, fat, fibre and the micronutrients the food actually reports. Nothing is invented to fill a gap.'],
+                ['Whether it suits you', 'Checked against the allergies and conditions on each family profile — and it tells you which one caused the verdict.'],
+                ['What to eat instead', 'When a food does not fit, a same-portion alternative from Indian kitchens: ragi for white rice, guava for apple.'],
+              ]
+                .map(
+                  ([title, body]) => `
+                <div class="border-t border-light-outline-variant dark:border-dark-outline-variant pt-5">
+                  <h3 class="font-title text-title-md font-semibold">${title}</h3>
+                  <p class="mt-2 text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">${body}</p>
+                </div>`
+                )
+                .join('')}
             </div>
           </div>
         </section>
 
-        <!-- Photographic Food Intelligence Strip -->
-        <section aria-labelledby="showcase-heading" class="space-y-6">
-          <div class="flex items-end justify-between gap-4">
-            <div>
-              <h2 id="showcase-heading" class="font-headline text-headline-lg">Real Foods. Verified Composition.</h2>
-              <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">From global produce to South Indian & Tamil Nadu staples.</p>
+        <!-- Foods -->
+        <section aria-labelledby="foods-heading" class="border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 id="foods-heading" class="font-headline text-headline-lg">A catalogue, not a sample.</h2>
+                <p class="mt-2 text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">South Indian staples, everyday produce, and packaged products sold here.</p>
+              </div>
+              <a href="#explore" class="text-label-lg font-medium underline underline-offset-4 decoration-light-outline-variant hover:decoration-light-primary">See everything</a>
             </div>
-            <a href="#explore" class="text-label-lg text-light-primary dark:text-dark-primary hover:underline shrink-0">Browse All →</a>
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            ${[
-              { name: 'Idli (Steamed)', tag: 'Tamil Nadu Staple', kcal: '146 kcal/100g' },
-              { name: 'Guava', tag: 'High Vitamin C', kcal: '68 kcal/100g' },
-              { name: 'Masala Dosa', tag: 'Cooked Meal', kcal: '206 kcal/100g' },
-              { name: 'Avocado', tag: 'Healthy Fats', kcal: '160 kcal/100g' },
-            ]
-              .map(
+
+            <div class="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-8">
+              ${SHOWCASE.map(
                 (item) => `
-              <article class="tilt-card reveal-card group rounded-xl glass-panel overflow-hidden shadow-ambient">
-                <div class="aspect-[4/3] overflow-hidden bg-light-surface-container dark:bg-dark-surface-container">
-                  ${foodImageWithFallback('', item.name, 'w-full h-full object-cover group-hover:scale-105', true)}
-                </div>
-                <div class="p-3.5">
-                  <p class="text-label-sm text-alternatives font-semibold">${item.tag}</p>
-                  <h3 class="font-headline text-title-md truncate">${item.name}</h3>
-                  <p class="font-mono text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">${item.kcal}</p>
-                </div>
-              </article>`
-              )
-              .join('')}
+                <a href="#explore?q=${encodeURIComponent(item.name.split(' ')[0])}" class="group block">
+                  <div class="aspect-[4/5] overflow-hidden rounded-md bg-light-surface-container dark:bg-dark-surface-container">
+                    ${foodImageWithFallback('', item.name, 'w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]', false)}
+                  </div>
+                  <div class="mt-3 flex items-baseline justify-between gap-2">
+                    <h3 class="font-title text-title-md font-medium">${item.name}</h3>
+                    <span class="font-mono text-label-md tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">${item.kcal.replace(' / 100 g', '')}</span>
+                  </div>
+                  <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${item.note}</p>
+                </a>`
+              ).join('')}
+            </div>
+
+            <p class="mt-8 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Nutrition from our food database and USDA FoodData Central. Packaged products use the values printed on the label.
+            </p>
           </div>
         </section>
 
-        <!-- Feature Bento -->
-        <section aria-labelledby="features-heading" class="space-y-6">
-          <h2 id="features-heading" class="font-headline text-headline-lg text-center">Precision Tools for Everyday Eating</h2>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <article class="landing-card tilt-card reveal-card rounded-xl glass-panel p-6 shadow-ambient space-y-3">
-              <div class="w-11 h-11 rounded-md bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-tertiary dark:text-dark-tertiary flex items-center justify-center">
-                ${icon('scan', 'w-5 h-5')}
-              </div>
-              <h3 class="font-headline text-headline-sm">Six ways to scan</h3>
-              <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                A plate, a label, a barcode, a photo from your gallery, an image link, or a search by name — you confirm the food before anything is analysed.
-              </p>
-            </article>
+        <!-- How it works -->
+        <section aria-labelledby="steps-heading" class="border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
+            <h2 id="steps-heading" class="font-headline text-headline-lg">How a scan works.</h2>
+            <ol class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10">
+              ${STEPS.map(
+                (step) => `
+                <li>
+                  <span class="font-mono text-label-md tabular-nums text-light-outline dark:text-dark-outline">${step.n}</span>
+                  <h3 class="mt-2 font-title text-title-md font-semibold">${step.title}</h3>
+                  <p class="mt-1.5 text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">${step.body}</p>
+                </li>`
+              ).join('')}
+            </ol>
+          </div>
+        </section>
 
-            <article class="landing-card tilt-card reveal-card rounded-xl glass-panel p-6 shadow-ambient space-y-3">
-              <div class="w-11 h-11 rounded-md bg-concern-container text-concern flex items-center justify-center">
-                ${icon('shield-alert', 'w-5 h-5')}
-              </div>
-              <h3 class="font-headline text-headline-sm">Allergy & Suitability Checks</h3>
-              <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Contextual allergy confirmation and deterministic suitability rules tailored to each family member's health profile.
-              </p>
-            </article>
-
-            <article class="landing-card tilt-card reveal-card rounded-xl glass-panel p-6 shadow-ambient space-y-3">
-              <div class="w-11 h-11 rounded-md bg-alternatives-container text-alternatives flex items-center justify-center">
-                ${icon('swap', 'w-5 h-5')}
-              </div>
-              <h3 class="font-headline text-headline-sm">Comparable Alternatives</h3>
-              <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Discover equivalent-serving swaps prioritizing local Indian and Tamil Nadu foods when an item conflicts with your profile.
-              </p>
-            </article>
+        <!-- Closing -->
+        <section class="border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-24">
+            <h2 class="font-display text-headline-lg sm:text-display-lg max-w-3xl">Start with one meal. You will know more by dinner.</h2>
+            <div class="mt-8 flex flex-wrap gap-3">
+              <a href="#${token ? 'scanner' : 'login'}" class="min-h-[48px] inline-flex items-center gap-2 px-6 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg font-medium">
+                ${token ? 'Scan a meal' : 'Create your profile'}
+              </a>
+              <a href="#explore" class="min-h-[48px] inline-flex items-center px-5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-label-lg font-medium hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+                Browse the catalogue
+              </a>
+            </div>
           </div>
         </section>
       </main>
 
-      <footer class="border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 py-6 px-4 sm:px-6 lg:px-8 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <span>Nutri Fact Analyser — Educational nutrition intelligence only.</span>
+      <footer class="border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <div class="max-w-6xl mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span>Nutri Fact Analyser · Educational guidance only, not medical advice.</span>
           <div class="flex items-center gap-5">
-            <a href="#privacy" class="hover:underline text-light-primary dark:text-dark-primary">Privacy Policy</a>
-            <a href="#terms" class="hover:underline text-light-primary dark:text-dark-primary">Terms of Service</a>
+            <a href="#privacy" class="hover:underline">Privacy</a>
+            <a href="#terms" class="hover:underline">Terms</a>
           </div>
         </div>
       </footer>
@@ -155,13 +185,7 @@ export function renderLandingPage(root) {
     renderLandingPage(root);
   });
 
-  animateStaggerCards('.landing-card', root);
   initScrollReveal('.reveal-card', root);
-  initCardTilt('.tilt-card', root);
-  initMagneticButtons('.magnetic-btn', root);
-  mountLandingHero(root.querySelector('#landing-three-hero')).then((fn) => {
-    cleanupThree = fn;
-  });
 
-  return () => cleanupThree();
+  return () => {};
 }

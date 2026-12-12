@@ -1,16 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" fill="none">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="420" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#E7F7EE"/>
-      <stop offset="55%" stop-color="#E7F2FF"/>
-      <stop offset="100%" stop-color="#F3EBFF"/>
-    </linearGradient>
-  </defs>
-  <rect width="640" height="420" fill="url(#bg)"/>
-  <circle cx="320" cy="190" r="84" fill="#FFFFFF" fill-opacity="0.72"/>
-  <path d="M320 132C292 132 270 156 270 186C270 220 296 246 320 246C344 246 370 220 370 186C370 156 348 132 320 132Z" fill="#006948" fill-opacity="0.22" stroke="#006948" stroke-width="5"/>
-  <path d="M320 132C320 112 334 98 352 94" stroke="#006948" stroke-width="5" stroke-linecap="round"/>
-  <circle cx="388" cy="144" r="14" fill="#712AE2" fill-opacity="0.75"/>
-  <circle cx="252" cy="236" r="10" fill="#006398" fill-opacity="0.75"/>
-  <text x="320" y="308" text-anchor="middle" fill="#3D4A42" font-family="system-ui,sans-serif" font-size="18" font-weight="600">Image unavailable</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="No photograph available">
+  <rect width="400" height="300" fill="#EDE9E1"/>
+  <g fill="none" stroke="#B8B1A4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="150" y="112" width="100" height="76" rx="8"/>
+    <path d="M150 140h100"/>
+    <path d="M168 126h30"/>
+  </g>
+  <text x="200" y="216" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="13" fill="#8C857A">No photograph</text>
 </svg>

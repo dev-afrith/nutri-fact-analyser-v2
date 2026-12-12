@@ -2,10 +2,11 @@ import { renderAppShell, bindShellEvents } from '../layouts/AppShell.js';
 import { icon } from '../utils/icons.js';
 import { api } from '../services/api.js';
 import { getActiveProfile, getState, setState } from '../state/store.js';
-import { suitabilityBadge, sourceBadge, foodImageWithFallback, emptyState } from '../components/ui.js';
+import { suitabilityBadge, sourceBadge, foodImageWithFallback, emptyState, profileNotice } from '../components/ui.js';
 import { resolveFoodImage } from '../utils/imageResolver.js';
 import { showToast, showConfirmDialog } from '../components/feedback.js';
 import { announce, escapeHtml, formatNumber } from '../utils/a11y.js';
+import { evaluateFood, flagLabel } from '../utils/profileRules.js';
 
 const NUTRIENT_GUIDE = [
   { key: 'sugarG', label: 'Sugar', unit: 'g', bg: 'bg-moderation-container/70 dark:bg-amber-950/35', why: 'Quick energy; high added sugar may spike blood glucose.' },
@@ -61,28 +62,52 @@ export function renderAnalysisPage(root, navigate) {
     const breakdown = analysis.healthScoreBreakdown || { positive: [], negative: [], missing: [], method: '' };
     const resolvedImg = resolveFoodImage(analysis.imageUrl, analysis.foodName, { isPackaged, category: analysis.category });
 
+    const family = (getState().profiles || []).filter((p) => p && p.id !== getActiveProfile()?.id);
+    const familyHtml = family.length
+      ? `<section class="rounded-xl glass-panel p-4 space-y-2">
+          <h2 class="text-label-md uppercase tracking-[0.12em] text-light-on-surface-variant dark:text-dark-on-surface-variant">For the family</h2>
+          <ul class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+            ${family
+              .map((p) => {
+                const result = evaluateFood(analysis, p);
+                const label = result.level === 'ok' ? 'Fits' : flagLabel(result);
+                const tone = result.level === 'avoid' ? 'text-concern' : result.level === 'caution' ? 'text-moderation' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant';
+                return `<li class="flex items-center justify-between gap-3 py-2">
+                  <span class="text-body-md">${escapeHtml(p.fullName)}</span>
+                  <span class="text-label-md font-medium ${tone}">${escapeHtml(label)}</span>
+                </li>`;
+              })
+              .join('')}
+          </ul>
+        </section>`
+      : '';
+
     const contentHtml = `
       <div class="space-y-6">
+        ${profileNotice({ ...analysis, servingGrams: analysis.servingGrams }, getActiveProfile())}
+        ${familyHtml}
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <!-- Left Column: Food Hero + Serving Calculator + Macronutrients -->
           <div class="lg:col-span-7 space-y-6">
             <section class="rounded-xl glass-panel overflow-hidden shadow-ambient-lg">
               <div class="relative aspect-[16/10] overflow-hidden group bg-light-surface-container dark:bg-dark-surface-container">
                 ${foodImageWithFallback(analysis.imageUrl, analysis.foodName, 'w-full h-full object-cover group-hover:scale-105', true, { isPackaged, category: analysis.category })}
-                <div class="absolute top-3 left-3 flex flex-wrap gap-2">
-                  ${sourceBadge(analysis.dataSource)}
-                  ${isPackaged ? `<span class="px-2.5 py-0.5 rounded-full bg-light-secondary text-light-on-secondary text-label-sm font-semibold shadow-sm">Packaged Product</span>` : ''}
-                </div>
+                ${
+                  isPackaged
+                    ? `<div class="absolute top-3 left-3"><span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-lowest/95 dark:bg-dark-surface-container/95 text-label-sm font-medium">Packaged product</span></div>`
+                    : ''
+                }
                 <button type="button" id="fullscreen-img-btn" class="absolute bottom-3 right-3 min-h-[38px] px-3.5 py-1.5 rounded-full glass-panel text-label-sm font-semibold inline-flex items-center gap-1.5 shadow-sm hover:opacity-95" aria-label="View food image fullscreen">
                   ${icon('eye', 'w-4 h-4')} Preview Fullscreen
                 </button>
               </div>
-              <div class="p-5 sm:p-6 space-y-4 bg-gradient-to-r from-light-primary-container/35 via-light-surface-container-lowest to-light-secondary-container/35 dark:from-dark-primary-container/25 dark:via-dark-surface-container-low dark:to-dark-secondary-container/25">
+              <div class="p-5 sm:p-6 space-y-4 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-t border-light-outline-variant dark:border-dark-outline-variant">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p class="text-label-md text-light-primary dark:text-dark-primary font-semibold">${escapeHtml(analysis.category || 'Food Analysis')}</p>
                     <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">${escapeHtml(analysis.foodName)}</h1>
                     ${analysis.brand ? `<p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Brand: ${escapeHtml(analysis.brand)} ${analysis.barcode ? `· <span class="font-mono">${escapeHtml(analysis.barcode)}</span>` : ''}</p>` : ''}
+                    <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">Source: ${sourceBadge(analysis.dataSource)}</p>
                   </div>
                   <button type="button" id="save-analysis-btn" class="min-h-[44px] px-5 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-semibold inline-flex items-center gap-1.5 shadow-sm">
                     ${icon('bookmark', 'w-4 h-4')} Save Analysis
@@ -135,12 +160,12 @@ export function renderAnalysisPage(root, navigate) {
                   <div class="p-3.5 rounded-lg bg-light-secondary-container/80 dark:bg-dark-secondary-container/45 border border-light-secondary/15 space-y-1">
                     <p class="text-label-sm text-light-on-secondary-container dark:text-dark-on-secondary-container font-semibold">Carbohydrates</p>
                     <p class="font-mono text-headline-sm font-bold tabular-nums text-light-secondary dark:text-dark-secondary">${n.carbsG !== null && n.carbsG !== undefined ? `${formatNumber(n.carbsG, 1)}g` : 'Unknown'}</p>
-                    <p class="text-[11px] opacity-85">${pct.carbs ?? '—'}% DV · Primary fuel for brain & muscles.</p>
+                    <p class="text-[11px] opacity-85">${typeof pct.carbs === 'number' ? `${pct.carbs}% DV · ` : ''}Primary fuel for brain & muscles.</p>
                   </div>
                   <div class="p-3.5 rounded-lg bg-light-primary-container/80 dark:bg-dark-primary-container/45 border border-light-primary/15 space-y-1">
                     <p class="text-label-sm text-light-on-primary-container dark:text-dark-on-primary-container font-semibold">Protein</p>
                     <p class="font-mono text-headline-sm font-bold tabular-nums text-light-primary dark:text-dark-primary">${n.proteinG !== null && n.proteinG !== undefined ? `${formatNumber(n.proteinG, 1)}g` : 'Unknown'}</p>
-                    <p class="text-[11px] opacity-85">${pct.protein ?? '—'}% DV · Supports muscle & tissue repair.</p>
+                    <p class="text-[11px] opacity-85">${typeof pct.protein === 'number' ? `${pct.protein}% DV · ` : ''}Supports muscle & tissue repair.</p>
                   </div>
                   <div class="p-3.5 rounded-lg bg-alternatives-container dark:bg-teal-950/45 border border-alternatives/15 space-y-1">
                     <p class="text-label-sm text-on-alternatives-container dark:text-teal-200 font-semibold">Dietary Fibre</p>
@@ -150,7 +175,7 @@ export function renderAnalysisPage(root, navigate) {
                   <div class="p-3.5 rounded-lg bg-moderation-container dark:bg-amber-950/45 border border-moderation/15 space-y-1">
                     <p class="text-label-sm text-on-moderation-container dark:text-amber-200 font-semibold">Total Fat</p>
                     <p class="font-mono text-headline-sm font-bold tabular-nums text-moderation dark:text-amber-300">${n.fatG !== null && n.fatG !== undefined ? `${formatNumber(n.fatG, 1)}g` : 'Unknown'}</p>
-                    <p class="text-[11px] opacity-85">${pct.fat ?? '—'}% DV · Energy & vitamin absorption.</p>
+                    <p class="text-[11px] opacity-85">${typeof pct.fat === 'number' ? `${pct.fat}% DV · ` : ''}Energy & vitamin absorption.</p>
                   </div>
                 </div>
               </div>

@@ -1,14 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" fill="none">
-  <defs>
-    <linearGradient id="pkgBg" x1="0" y1="0" x2="640" y2="420" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#E7F2FF"/>
-      <stop offset="100%" stop-color="#F3EBFF"/>
-    </linearGradient>
-  </defs>
-  <rect width="640" height="420" fill="url(#pkgBg)"/>
-  <rect x="250" y="105" width="140" height="160" rx="18" fill="#FFFFFF" fill-opacity="0.85" stroke="#006398" stroke-width="4"/>
-  <path d="M250 155H390" stroke="#006398" stroke-width="3" stroke-opacity="0.4"/>
-  <rect x="275" y="175" width="90" height="14" rx="7" fill="#006398" fill-opacity="0.22"/>
-  <rect x="290" y="202" width="60" height="10" rx="5" fill="#712AE2" fill-opacity="0.25"/>
-  <text x="320" y="318" text-anchor="middle" fill="#1E293B" font-family="system-ui,sans-serif" font-size="18" font-weight="600">Product image unavailable</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Packaged product without a photograph">
+  <rect width="400" height="300" fill="#EDE9E1"/>
+  <g fill="none" stroke="#B8B1A4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M162 108h76l14 20v72a8 8 0 0 1-8 8h-88a8 8 0 0 1-8-8v-72z"/>
+    <path d="M162 128h76"/>
+    <path d="M176 152h48M176 168h36"/>
+  </g>
+  <text x="200" y="238" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="13" fill="#8C857A">Packaged product</text>
 </svg>

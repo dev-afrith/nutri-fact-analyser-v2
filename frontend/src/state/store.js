@@ -23,7 +23,8 @@ export function getState() {
 }
 
 export function getActiveProfile() {
-  return state.profiles.find((p) => p.id === state.activeProfileId) || state.profiles[0] || null;
+  const list = Array.isArray(state.profiles) ? state.profiles : [];
+  return list.find((p) => p.id === state.activeProfileId) || list[0] || null;
 }
 
 export function setState(patch) {

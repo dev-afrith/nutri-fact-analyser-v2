@@ -39,10 +39,21 @@ async function request(path, options = {}) {
 
   let data = null;
   const contentType = response.headers.get('content-type') || '';
-  if (contentType.includes('application/json')) {
+  const isJson = contentType.includes('application/json');
+  if (isJson) {
     data = await response.json().catch(() => null);
   } else {
     data = await response.text().catch(() => null);
+  }
+
+  // A 200 that is not JSON means the request never reached the API — usually a
+  // host serving its SPA fallback. Fail loudly instead of storing HTML as data.
+  if (response.ok && !isJson) {
+    throw new ApiError(
+      'The server sent an unexpected response. Check that the app is pointed at the API.',
+      response.status,
+      data
+    );
   }
 
   if (!response.ok) {

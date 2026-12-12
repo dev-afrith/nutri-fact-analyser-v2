@@ -2,7 +2,7 @@ import { renderAppShell, bindShellEvents } from '../layouts/AppShell.js';
 import { icon } from '../utils/icons.js';
 import { api } from '../services/api.js';
 import { getActiveProfile, getState, setState } from '../state/store.js';
-import { foodImageWithFallback, sourceBadge, skeletonCard, emptyState, errorState } from '../components/ui.js';
+import { foodImageWithFallback, skeletonCard, emptyState, errorState, profileFlag } from '../components/ui.js';
 import { resolveFoodImage, isFallbackImage } from '../utils/imageResolver.js';
 import { showToast } from '../components/feedback.js';
 import { escapeHtml, formatNumber } from '../utils/a11y.js';
@@ -11,6 +11,7 @@ import { animateStaggerCards, initCardTilt } from '../animations/motion.js';
 const CATEGORIES = ['All', 'Water', 'Beverages', 'Fruits', 'Vegetables', 'Grains', 'Dairy', 'Indian Foods', 'Cooked Meals', 'Packaged'];
 const POPULAR_SEARCHES = ['Plain Drinking Water', 'Banana', 'Idli', 'Vegetable Biryani', 'Guava', 'Fanta', 'Coca-Cola'];
 const RECENT_KEY = 'nfa_recent_searches';
+const PAGE_CACHE = new Map(); // query+category+page → response, cleared on reload
 
 function getRecentSearches() {
   try {
@@ -59,9 +60,14 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
 
     try {
       const cat = activeCategory === 'All' ? '' : activeCategory;
-      const res = searchQuery.trim()
-        ? await api.searchFoods(searchQuery.trim(), cat, page, reqCtrl.signal)
-        : await api.exploreFoods(cat, page, reqCtrl.signal);
+      const cacheKey = `${searchQuery.trim()}|${cat}|${page}`;
+      let res = PAGE_CACHE.get(cacheKey);
+      if (!res) {
+        res = searchQuery.trim()
+          ? await api.searchFoods(searchQuery.trim(), cat, page, reqCtrl.signal)
+          : await api.exploreFoods(cat, page, reqCtrl.signal);
+        if (res && Array.isArray(res.items)) PAGE_CACHE.set(cacheKey, res);
+      }
 
       if (reqCtrl.signal.aborted) return;
       const newItems = res.items || [];
@@ -84,7 +90,7 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
         <div class="space-y-1">
           <h1 class="font-headline text-headline-lg">Explore Foods</h1>
           <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Discover natural foods, regional Indian meals, and packaged items with verified nutritional profiles.
+            South Indian staples, everyday produce, and packaged products — with the numbers behind each one.
           </p>
         </div>
 
@@ -107,17 +113,17 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
           }
           <span class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Popular:</span>
           ${POPULAR_SEARCHES.map(
-            (s) => `<button type="button" data-quick-q="${escapeHtml(s)}" class="px-3 py-1 rounded-full bg-light-primary-container/60 dark:bg-dark-primary-container/50 text-light-on-primary-container dark:text-dark-on-primary-container text-label-sm hover:opacity-90">${escapeHtml(s)}</button>`
+            (s) => `<button type="button" data-quick-q="${escapeHtml(s)}" class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant underline underline-offset-4 decoration-light-outline-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:decoration-light-primary">${escapeHtml(s)}</button>`
           ).join('')}
         </div>
 
         <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
           ${CATEGORIES.map(
             (cat) => `
-            <button type="button" data-cat="${cat}" class="min-h-[40px] px-4 py-1.5 rounded-full text-label-md shrink-0 border transition-colors ${
+            <button type="button" data-cat="${cat}" class="min-h-[38px] px-4 rounded-full text-label-md shrink-0 border transition-colors ${
               activeCategory === cat
-                ? 'bg-alternatives text-on-alternatives border-transparent'
-                : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-light-outline-variant dark:border-dark-outline-variant'
+                ? 'bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface border-transparent'
+                : 'bg-transparent border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-outline dark:hover:border-dark-outline'
             }">${cat}</button>`
           ).join('')}
         </div>
@@ -162,7 +168,10 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
                 <p class="font-semibold text-body-sm truncate">${escapeHtml(f.name)}</p>
                 <p class="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">${escapeHtml(f.category || 'Food')}${f.brand ? ` · ${escapeHtml(f.brand)}` : ''}</p>
               </div>
-              <span class="font-mono text-label-sm tabular-nums shrink-0">${formatNumber(f.caloriesPer100g)} kcal</span>
+              <span class="flex items-center gap-3 shrink-0">
+                ${profileFlag(f, getActiveProfile())}
+                <span class="font-mono text-label-sm tabular-nums">${formatNumber(f.caloriesPer100g)} kcal</span>
+              </span>
             </button>`).join('');
           autoBox.classList.remove('hidden');
           autoBox.querySelectorAll('[data-auto-pick]').forEach((b) => {
@@ -261,6 +270,11 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
       'Cooked Meals': 'bg-light-tertiary-container text-light-on-tertiary-container dark:bg-dark-tertiary-container dark:text-dark-on-tertiary-container',
       Packaged: 'bg-concern-container text-on-concern-container dark:bg-rose-950/70 dark:text-rose-200',
     };
+    const catDot = {
+      Fruits: 'bg-calories', Vegetables: 'bg-light-primary', Grains: 'bg-moderation',
+      Dairy: 'bg-light-secondary', 'Indian Foods': 'bg-alternatives', 'Cooked Meals': 'bg-light-tertiary',
+      Packaged: 'bg-concern', Beverages: 'bg-light-secondary', Water: 'bg-light-secondary', Nuts: 'bg-calories',
+    };
     grid.innerHTML = items
       .map(
         (f) => {
@@ -273,17 +287,20 @@ export function renderExplorePage(root, navigate, queryParams = {}) {
               ? 'External verified photo'
               : 'Reference photo';
           return `
-      <article class="explore-card tilt-card group rounded-xl glass-panel overflow-hidden shadow-ambient flex flex-col cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
+      <article class="explore-card tilt-card cv-auto group rounded-xl glass-panel overflow-hidden shadow-ambient flex flex-col cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
         data-analyze-food="${escapeHtml(f.name)}" data-food-id="${f.id || ''}" data-packaged="${Boolean(f.packaged)}" data-image="${escapeHtml(f.imageUrl || '')}"
-        role="button" tabindex="0" aria-label="${token ? 'Analyse' : 'Sign in to analyse'} ${escapeHtml(f.name)}">
+        role="button" tabindex="0">
         <div class="relative ${isUnavailable ? 'h-32' : 'aspect-[4/3]'} overflow-hidden bg-light-surface-container dark:bg-dark-surface-container">
           ${foodImageWithFallback(f.imageUrl, f.name, 'w-full h-full object-cover group-hover:scale-105', false, { isPackaged: Boolean(f.packaged), category: f.category })}
-          <div class="absolute top-2.5 right-2.5">${sourceBadge(f.dataSource)}</div>
-          <span class="absolute bottom-2 left-2.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-label-sm font-medium backdrop-blur-sm">${imgSourceText}</span>
         </div>
         <div class="p-4 flex-1 flex flex-col justify-between gap-3">
           <div class="space-y-1">
-            <span class="inline-block px-2.5 py-0.5 rounded-full text-label-sm font-semibold ${catAccent[f.category] || 'bg-alternatives-container text-on-alternatives-container dark:bg-teal-950/70 dark:text-teal-200'}">${escapeHtml(f.category || 'Food')}</span>
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 text-label-md font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span class="w-1.5 h-1.5 rounded-full ${catDot[f.category] || 'bg-light-outline'}"></span>${escapeHtml(f.category || 'Food')}
+            </span>
+              ${profileFlag(f, getActiveProfile())}
+            </div>
             <h2 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">${escapeHtml(f.name)}</h2>
             ${f.brand ? `<p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">Brand: ${escapeHtml(f.brand)}</p>` : ''}
           </div>

@@ -291,6 +291,21 @@ export function renderScannerPage(root, navigate) {
     `;
   }
 
+  // One place for the app's portion estimates (mirrors the analysis page).
+  const UNIT_TO_GRAMS = { g: 1, ml: 1, piece: 100, cup: 240, tbsp: 15, bowl: 250, serving: 150 };
+
+  function toGrams(quantity, unit) {
+    const factor = UNIT_TO_GRAMS[unit] ?? 1;
+    return Math.max(1, Math.round(Number(quantity || 0) * factor));
+  }
+
+  function itemQuantityPreview(item) {
+    const grams = toGrams(item.quantity || 100, item.unit || 'g');
+    const unit = item.unit || 'g';
+    if (unit === 'g' || unit === 'ml') return `${grams} g counted as the portion`;
+    return `${item.quantity || 1} × ${unit} ≈ ${grams} g`;
+  }
+
   function renderConfirmationPanel() {
     return `
       <section aria-labelledby="confirm-food-heading" class="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-2 border-light-primary/40 dark:border-dark-primary/40 p-5 shadow-ambient-lg space-y-4">
@@ -325,6 +340,8 @@ export function renderScannerPage(root, navigate) {
                   <option value="g" ${item.unit === 'g' ? 'selected' : ''}>grams (g)</option>
                   <option value="ml" ${item.unit === 'ml' ? 'selected' : ''}>millilitres (ml)</option>
                   <option value="piece" ${item.unit === 'piece' ? 'selected' : ''}>piece(s)</option>
+                  <option value="cup" ${item.unit === 'cup' ? 'selected' : ''}>cup(s)</option>
+                  <option value="tbsp" ${item.unit === 'tbsp' ? 'selected' : ''}>tablespoon(s)</option>
                   <option value="serving" ${item.unit === 'serving' ? 'selected' : ''}>serving(s)</option>
                 </select>
               </div>
@@ -333,6 +350,9 @@ export function renderScannerPage(root, navigate) {
                   ${icon('trash', 'w-4 h-4')}
                 </button>
               </div>
+              <p class="sm:col-span-11 -mt-1 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-item-preview="${idx}" aria-live="polite">
+                ${escapeHtml(itemQuantityPreview(item))}
+              </p>
             </div>`
             )
             .join('')}
@@ -641,14 +661,24 @@ export function renderScannerPage(root, navigate) {
         detectedItems[Number(inp.dataset.itemName)].name = inp.value;
       });
     });
+    const updateItemPreview = (idx) => {
+      const el = root.querySelector(`[data-item-preview="${idx}"]`);
+      if (!el) return;
+      const item = detectedItems[idx];
+      el.textContent = itemQuantityPreview(item);
+    };
     root.querySelectorAll('[data-item-qty]').forEach((inp) => {
       inp.addEventListener('input', () => {
-        detectedItems[Number(inp.dataset.itemQty)].quantity = Number(inp.value) || 100;
+        const idx = Number(inp.dataset.itemQty);
+        detectedItems[idx].quantity = Number(inp.value) || 100;
+        updateItemPreview(idx);
       });
     });
     root.querySelectorAll('[data-item-unit]').forEach((sel) => {
       sel.addEventListener('change', () => {
-        detectedItems[Number(sel.dataset.itemUnit)].unit = sel.value;
+        const idx = Number(sel.dataset.itemUnit);
+        detectedItems[idx].unit = sel.value;
+        updateItemPreview(idx);
       });
     });
     root.querySelectorAll('[data-remove-item]').forEach((btn) => {
@@ -689,7 +719,8 @@ export function renderScannerPage(root, navigate) {
           brand: primary.brand || null,
           servingQuantity: primary.quantity,
           servingUnit: primary.unit,
-          additionalItems: valid.slice(1),
+          servingGrams: toGrams(primary.quantity, primary.unit),
+          additionalItems: valid.slice(1).map((i) => ({ ...i, servingGrams: toGrams(i.quantity, i.unit) })),
         });
         setState({ currentAnalysis: analysis });
         navigate('analysis');

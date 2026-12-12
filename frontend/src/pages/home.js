@@ -2,10 +2,11 @@ import { renderAppShell, bindShellEvents } from '../layouts/AppShell.js';
 import { icon } from '../utils/icons.js';
 import { getActiveProfile, getState, setState } from '../state/store.js';
 import { api } from '../services/api.js';
-import { mountHydrationBottle } from '../three/hydrationBottle.js';
 import { animateStaggerCards, initCardTilt, initMagneticButtons } from '../animations/motion.js';
 import { suitabilityBadge, sourceBadge, foodImageWithFallback, emptyState, skeletonCard } from '../components/ui.js';
 import { showToast } from '../components/feedback.js';
+import { buildBriefing } from '../utils/coach.js';
+import { formatVolume, toMillilitres, inputPlaceholder, inputMax, inputStep, volumeUnit, getUnitSystem } from '../utils/units.js';
 import { announce, escapeHtml, formatNumber } from '../utils/a11y.js';
 
 const DAILY_TIPS = [
@@ -32,44 +33,6 @@ export function renderHomePage(root, navigate) {
   const tip = DAILY_TIPS[new Date().getDate() % DAILY_TIPS.length];
 
   const rightSidebarHtml = `
-    <!-- 3D Hydration Tracker Card (Ocean Blue Identity) -->
-    <section aria-labelledby="hydration-heading" class="rounded-xl bg-gradient-to-br from-light-secondary-container/75 via-light-surface-container-lowest to-light-surface-container-lowest dark:from-dark-secondary-container/45 dark:via-dark-surface-container-low dark:to-dark-surface-container-low border border-light-secondary/20 dark:border-dark-secondary/25 p-5 shadow-ambient space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 id="hydration-heading" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface flex items-center gap-2">
-            <span class="w-8 h-8 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-secondary dark:text-dark-secondary flex items-center justify-center">${icon('droplets', 'w-4 h-4')}</span>
-            Hydration
-          </h2>
-          <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">Target: <span class="font-mono tabular-nums">${formatNumber(targetMl)} ml</span> · Fluid balance</p>
-        </div>
-        <span class="px-3 py-1 rounded-full bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary text-label-md font-mono tabular-nums shadow-sm" id="hydration-pct-badge">${pct}%</span>
-      </div>
-
-      <div id="hydration-bottle-3d" class="w-full h-48 flex items-center justify-center"></div>
-
-      <div role="progressbar" aria-valuemin="0" aria-valuemax="${targetMl}" aria-valuenow="${consumedMl}" aria-label="Daily water intake" class="w-full h-2.5 rounded-full bg-light-secondary-container dark:bg-dark-surface-container-high overflow-hidden">
-        <div id="hydration-progress-bar" class="h-full rounded-full bg-light-secondary dark:bg-dark-secondary transition-all duration-nutrient-fill" style="width: ${pct}%"></div>
-      </div>
-
-      <div class="flex items-center justify-between text-body-sm tabular-nums">
-        <span>Consumed: <strong id="hydration-consumed" class="font-mono text-light-secondary dark:text-dark-secondary">${formatNumber(consumedMl)} ml</strong></span>
-        <span>Remaining: <strong id="hydration-remaining" class="font-mono">${formatNumber(remainingMl)} ml</strong></span>
-      </div>
-
-      <div class="grid grid-cols-3 gap-2">
-        <button type="button" data-water="250" class="min-h-[44px] rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container text-label-md font-semibold hover:opacity-90">+250 ml</button>
-        <button type="button" data-water="500" class="min-h-[44px] rounded-full bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary text-label-md font-semibold hover:opacity-90">+500 ml</button>
-        <button type="button" id="water-undo-btn" class="min-h-[44px] rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-label-md inline-flex items-center justify-center gap-1 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-          ${icon('undo', 'w-3.5 h-3.5')} Undo
-        </button>
-      </div>
-
-      <form id="custom-water-form" class="flex gap-2">
-        <input id="custom-water-input" type="number" min="10" max="2000" step="10" placeholder="Custom ml" aria-label="Custom water amount in millilitres" class="flex-1 min-h-[44px] rounded-full border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm font-mono tabular-nums px-4" />
-        <button type="submit" class="min-h-[44px] px-4 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-semibold">Add</button>
-      </form>
-    </section>
-
     <!-- Daily Targets & BMI (Stitch Ring + Multicolour Cards) -->
     <section aria-labelledby="targets-heading" class="rounded-xl glass-panel p-5 shadow-ambient space-y-4">
       <div class="flex items-center justify-between gap-2">
@@ -80,42 +43,44 @@ export function renderHomePage(root, navigate) {
         <span class="px-3 py-1 rounded-full bg-alternatives-container text-on-alternatives-container font-mono text-label-md font-semibold tabular-nums">BMI ${formatNumber(profile?.bmi, 1)}</span>
       </div>
 
-      <div class="grid grid-cols-2 gap-3">
-        <div class="p-3.5 rounded-xl bg-calories-container/80 dark:bg-orange-950/40 space-y-1 border border-calories/15">
-          <p class="text-label-sm font-medium text-on-calories-container dark:text-orange-200">Calorie Target</p>
-          <p class="font-headline text-title-lg font-mono tabular-nums text-calories dark:text-orange-300">${formatNumber(profile?.dailyCalorieTarget)} kcal</p>
-          <p class="text-[11px] text-on-calories-container/80 dark:text-orange-200/80">Estimated daily energy</p>
-        </div>
-        <div class="p-3.5 rounded-xl bg-light-tertiary-container/80 dark:bg-dark-tertiary-container/40 space-y-1 border border-light-tertiary/15">
-          <p class="text-label-sm font-medium text-light-on-tertiary-container dark:text-dark-on-tertiary-container">Carbs Target</p>
-          <p class="font-headline text-title-lg font-mono tabular-nums text-light-tertiary dark:text-dark-tertiary">${formatNumber(profile?.carbsTargetG)} g</p>
-          <p class="text-[11px] text-light-on-tertiary-container/80 dark:text-dark-on-tertiary-container/80">Primary daily fuel</p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div class="p-3.5 rounded-xl bg-light-primary-container/70 dark:bg-dark-primary-container/40 space-y-0.5 border border-light-primary/15">
-          <p class="text-label-sm text-light-on-primary-container dark:text-dark-on-primary-container">Protein</p>
-          <p class="font-mono text-title-md font-bold tabular-nums text-light-primary dark:text-dark-primary">${formatNumber(profile?.proteinTargetG)} g</p>
-        </div>
-        <div class="p-3.5 rounded-xl bg-moderation-container/80 dark:bg-amber-950/40 space-y-0.5 border border-moderation/15">
-          <p class="text-label-sm text-on-moderation-container dark:text-amber-200">Fibre</p>
-          <p class="font-mono text-title-md font-bold tabular-nums text-moderation dark:text-amber-300">${formatNumber(profile?.fibreTargetG)} g</p>
-        </div>
-      </div>
+      <dl class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant border-t border-light-outline-variant dark:border-dark-outline-variant">
+        ${[
+          ['Calories', profile?.dailyCalorieTarget ? `${formatNumber(profile.dailyCalorieTarget)} kcal` : null],
+          ['Protein', profile?.proteinTargetG ? `${formatNumber(profile.proteinTargetG)} g` : null],
+          ['Carbohydrate', profile?.carbsTargetG ? `${formatNumber(profile.carbsTargetG)} g` : null],
+          ['Fibre', profile?.fibreTargetG ? `${formatNumber(profile.fibreTargetG)} g` : null],
+        ]
+          .filter(([, value]) => value)
+          .map(
+            ([label, value]) => `
+          <div class="flex items-baseline justify-between py-2.5">
+            <dt class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">${label}</dt>
+            <dd class="font-mono text-title-md tabular-nums">${value}</dd>
+          </div>`
+          )
+          .join('')}
+      </dl>
 
       ${
         profile?.conditions?.length || profile?.allergies?.length
-          ? `<div class="pt-2 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 space-y-2">
-              <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Health Profile Signals</p>
-              <div class="flex flex-wrap gap-1.5">
-                ${(profile.conditions || []).map((c) => `<span class="px-2.5 py-0.5 rounded-full bg-moderation-container text-on-moderation-container text-label-sm">${escapeHtml(c)}</span>`).join('')}
-                ${(profile.allergies || []).map((a) => `<span class="px-2.5 py-0.5 rounded-full bg-concern-container text-on-concern-container text-label-sm">${escapeHtml(a)} allergy</span>`).join('')}
-              </div>
-            </div>`
+          ? `<p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Checking against ${[...(profile.conditions || []).map((c) => escapeHtml(c)), ...(profile.allergies || []).map((a) => `${escapeHtml(a)} allergy`)].join(' · ')}
+            </p>`
           : ''
       }
     </section>
+
+    <!-- Daily Nutrition Tip -->
+      <aside class="rounded-lg bg-tint-apricot dark:bg-dark-tint-apricot border border-light-outline-variant dark:border-dark-outline-variant p-4 flex items-start gap-3">
+        <div class="w-9 h-9 rounded-md bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center justify-center shrink-0">
+          ${icon('leaf', 'w-4 h-4')}
+        </div>
+        <div>
+          <p class="text-label-md text-light-on-tertiary-container dark:text-dark-on-tertiary-container">Daily Nutrition Tip</p>
+          <p class="text-body-md text-light-on-surface dark:text-dark-on-surface">${escapeHtml(tip)}</p>
+        </div>
+      </aside>
+
   `;
 
   const contentHtml = `
@@ -136,6 +101,9 @@ export function renderHomePage(root, navigate) {
         </a>
       </section>
 
+      <!-- Nutri Coach briefing -->
+      <section id="coach-card" aria-live="polite" class="rounded-xl bg-tint-lilac dark:bg-dark-tint-lilac border border-light-outline-variant dark:border-dark-outline-variant p-5 space-y-3"></section>
+
       <!-- Search Bar -->
       <form id="home-search-form" class="relative">
         <label for="home-search-input" class="sr-only">Search foods, meals, or packaged products</label>
@@ -147,11 +115,8 @@ export function renderHomePage(root, navigate) {
       </form>
 
       <!-- Stitch Editorial Hero Banner -->
-      <section class="rounded-xl bg-gradient-to-br from-light-primary-container/90 via-light-surface-container-lowest to-light-secondary-container/70 dark:from-dark-primary-container/45 dark:via-dark-surface-container-low dark:to-dark-secondary-container/35 border border-light-primary/20 dark:border-dark-primary/25 p-4 sm:p-5 shadow-ambient grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+      <section class="rounded-xl bg-tint-mint dark:bg-dark-tint-mint border border-light-outline-variant dark:border-dark-outline-variant p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
         <div class="sm:col-span-7 space-y-3">
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container text-label-sm font-semibold">
-            ${icon('sparkles', 'w-3.5 h-3.5')} AI Nutrition Intelligence
-          </span>
           <h2 class="font-headline text-headline-md sm:text-headline-lg text-light-on-surface dark:text-dark-on-surface leading-tight">
             Scan any meal. See what fits your body.
           </h2>
@@ -162,8 +127,8 @@ export function renderHomePage(root, navigate) {
             <a href="#scanner" class="magnetic-btn min-h-[42px] px-5 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-semibold inline-flex items-center gap-1.5 shadow-sm">
               ${icon('scan', 'w-4 h-4')} Scan a meal
             </a>
-            <a href="#explore" class="min-h-[42px] px-1 py-2 rounded-full text-label-md font-semibold inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary hover:underline">
-              Explore swaps ${icon('chevron-right', 'w-3.5 h-3.5')}
+            <a href="#explore" class="min-h-[42px] px-2 py-2 rounded-full text-label-md font-medium inline-flex items-center gap-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+              Browse the catalogue ${icon('chevron-right', 'w-3.5 h-3.5')}
             </a>
           </div>
         </div>
@@ -171,52 +136,44 @@ export function renderHomePage(root, navigate) {
           <div class="rounded-2xl overflow-hidden aspect-[2/1] sm:aspect-[16/10] shadow-ambient-lg ring-1 ring-black/5 dark:ring-white/10">
             ${foodImageWithFallback('', 'Idli', 'w-full h-full object-cover', true)}
           </div>
-          <p class="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-2 text-right">Reference: Steamed Idli · Verified Composition</p>
         </div>
       </section>
 
-      <!-- Stitch "Explore Better Choices" Bento Strip -->
-      <section aria-labelledby="better-choices-heading" class="rounded-xl glass-panel p-5 shadow-ambient space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 id="better-choices-heading" class="font-headline text-title-md flex items-center gap-2">
-            ${icon('sparkles', 'w-4 h-4 text-alternatives')} Explore Better Choices
-          </h2>
-          <a href="#explore" class="text-label-md text-light-primary dark:text-dark-primary hover:underline">See all foods</a>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          ${[
-            { name: 'Ragi Porridge (Koozh)', badge: 'Swap', cls: 'bg-alternatives text-on-alternatives', meta: '92 kcal · High Ca' },
-            { name: 'Guava', badge: 'Vit C', cls: 'bg-light-secondary text-light-on-secondary', meta: '68 kcal · 5.4g Fibre' },
-            { name: 'Banana', badge: 'Energy', cls: 'bg-light-primary text-light-on-primary', meta: '89 kcal · Potassium' },
-            { name: 'Curd (Plain Yogurt)', badge: 'Dairy', cls: 'bg-calories text-on-calories', meta: '61 kcal · Probiotic' },
-          ]
-            .map(
-              (c) => `
-            <a href="#explore?q=${encodeURIComponent(c.name.split(' ')[0])}" class="tilt-card group rounded-lg bg-light-surface-container-low/80 dark:bg-dark-surface-container/80 overflow-hidden border border-light-outline-variant/40 dark:border-dark-outline-variant/40 hover:shadow-ambient transition-shadow">
-              <div class="aspect-[4/3] overflow-hidden">
-                ${foodImageWithFallback('', c.name, 'w-full h-full object-cover group-hover:scale-105', true)}
-              </div>
-              <div class="p-2.5 space-y-1">
-                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${c.cls}">${c.badge}</span>
-                <p class="font-headline text-label-md truncate">${c.name.split(' (')[0]}</p>
-                <p class="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">${c.meta}</p>
-              </div>
-            </a>`
-            )
-            .join('')}
-        </div>
-      </section>
+    <!-- Hydration -->
+    <section aria-labelledby="hydration-heading" class="rounded-xl bg-tint-sky dark:bg-dark-tint-sky border border-light-outline-variant dark:border-dark-outline-variant p-5">
+      <div class="grid grid-cols-1 sm:grid-cols-[150px_minmax(0,1fr)] gap-5 items-center">
+        <div id="hydration-bottle-3d" class="w-full h-36 sm:h-40 flex items-center justify-center" aria-hidden="true"></div>
 
-      <!-- Daily Nutrition Tip -->
-      <aside class="rounded-lg bg-gradient-to-r from-light-tertiary-container/75 to-light-secondary-container/55 dark:from-dark-tertiary-container/35 dark:to-dark-secondary-container/25 border border-light-tertiary/20 dark:border-dark-tertiary/25 p-4 flex items-start gap-3">
-        <div class="w-9 h-9 rounded-md bg-light-tertiary dark:bg-dark-tertiary text-light-on-tertiary dark:text-dark-on-tertiary flex items-center justify-center shrink-0">
-          ${icon('sparkles', 'w-5 h-5')}
+        <div class="space-y-3">
+          <div class="flex items-baseline justify-between gap-3">
+            <div>
+              <h2 id="hydration-heading" class="font-headline text-headline-sm">Hydration</h2>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Target <span class="font-mono tabular-nums">${formatVolume(targetMl)}</span>
+              </p>
+            </div>
+            <span class="font-mono text-title-md tabular-nums text-light-secondary dark:text-dark-secondary" id="hydration-pct-badge">${pct}%</span>
+          </div>
+
+          <div role="progressbar" aria-valuemin="0" aria-valuemax="${targetMl}" aria-valuenow="${consumedMl}" aria-label="Daily water intake" class="w-full h-3 rounded-full bg-light-surface-container dark:bg-dark-surface-container overflow-hidden">
+            <div id="hydration-progress-bar" class="h-full rounded-full bg-light-secondary dark:bg-dark-secondary transition-all duration-nutrient-fill" style="width: ${pct}%"></div>
+          </div>
+
+          <div class="flex items-center justify-between text-body-sm tabular-nums">
+            <span><strong id="hydration-consumed" class="font-mono">${formatVolume(consumedMl)}</strong> logged</span>
+            <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant"><strong id="hydration-remaining" class="font-mono">${formatVolume(remainingMl)}</strong> to go</span>
+          </div>
+
+          <form id="custom-water-form" class="flex gap-2">
+            <input id="custom-water-input" type="number" min="1" max="${inputMax()}" step="${inputStep()}" placeholder="${inputPlaceholder()}" aria-label="Water amount in ${volumeUnit()}" class="flex-1 min-h-[44px] rounded-full border-light-outline-variant dark:border-dark-outline-variant bg-white dark:bg-dark-surface-container text-body-sm font-mono tabular-nums px-4" />
+            <button type="submit" class="min-h-[44px] px-5 rounded-full bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary text-label-md font-semibold">Add water</button>
+            <button type="button" id="water-undo-btn" aria-label="Undo last water entry" class="min-h-[44px] w-11 rounded-full border border-light-outline-variant dark:border-dark-outline-variant inline-flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-white dark:hover:bg-dark-surface-container">
+              ${icon('undo', 'w-4 h-4')}
+            </button>
+          </form>
         </div>
-        <div>
-          <p class="text-label-md text-light-on-tertiary-container dark:text-dark-on-tertiary-container">Daily Nutrition Tip</p>
-          <p class="text-body-md text-light-on-surface dark:text-dark-on-surface">${escapeHtml(tip)}</p>
-        </div>
-      </aside>
+      </div>
+    </section>
 
       <!-- Recently Scanned Foods (Instagram-style Private Feed) -->
       <section aria-labelledby="recent-feed-heading" class="space-y-4">
@@ -242,9 +199,6 @@ export function renderHomePage(root, navigate) {
   });
 
   // Mount 3D Hydration Bottle
-  mountHydrationBottle(root.querySelector('#hydration-bottle-3d'), consumedMl / targetMl).then((ctrl) => {
-    bottleCtrl = ctrl;
-  });
 
   // Load real hydration & recent scans from backend
   async function loadDashboardData() {
@@ -274,6 +228,7 @@ export function renderHomePage(root, navigate) {
       setState({ hydration: newHydration, recentScans: histRes.items || [] });
       updateHydrationUI(newHydration);
       renderFeed(histRes.items || []);
+      renderCoach();
     } catch {
       renderFeed(state.recentScans || []);
     }
@@ -291,11 +246,40 @@ export function renderHomePage(root, navigate) {
     const remEl = root.querySelector('#hydration-remaining');
     if (pctEl) pctEl.textContent = `${p}%`;
     if (barEl) barEl.style.width = `${p}%`;
-    if (conEl) conEl.textContent = `${formatNumber(c)} ml`;
-    if (remEl) remEl.textContent = `${formatNumber(rem)} ml`;
+    if (conEl) conEl.textContent = formatVolume(c);
+    if (remEl) remEl.textContent = formatVolume(rem);
 
-    bottleCtrl.updateLevel(c / t);
+    bottleCtrl.updateLevel(c / Math.max(1, t));
+
   }
+
+  import('../three/hydrationBottle.js')
+    .then(({ mountHydrationBottle }) => mountHydrationBottle(root.querySelector('#hydration-bottle-3d'), consumedMl / Math.max(1, targetMl)))
+    .then((ctrl) => {
+      bottleCtrl = ctrl;
+    })
+    .catch(() => {});
+
+  function renderCoach() {
+    const el = root.querySelector('#coach-card');
+    if (!el) return;
+    const briefing = buildBriefing({
+      profile,
+      scans: getState().recentScans || [],
+      hydration: getState().hydration || {},
+      now: new Date(),
+    });
+    el.innerHTML = `
+      <p class="text-label-md uppercase tracking-[0.14em] text-light-on-surface-variant dark:text-dark-on-surface-variant">Nutri Coach</p>
+      <h2 class="font-headline text-headline-sm">${escapeHtml(briefing.headline)}</h2>
+      <ul class="space-y-1.5">
+        ${briefing.lines.map((line) => `<li class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">${escapeHtml(line)}</li>`).join('')}
+      </ul>
+      ${briefing.action ? `<a href="#${briefing.action.href}" class="inline-flex items-center gap-1 text-label-lg font-medium text-light-primary dark:text-dark-primary hover:underline">${escapeHtml(briefing.action.label)} ${icon('chevron-right', 'w-4 h-4')}</a>` : ''}
+    `;
+  }
+
+  renderCoach();
 
   function renderFeed(items) {
     const feedEl = root.querySelector('#home-feed-list');
@@ -315,11 +299,10 @@ export function renderHomePage(root, navigate) {
     feedEl.innerHTML = items
       .map(
         (item) => `
-      <article class="home-feed-card tilt-card group rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 overflow-hidden shadow-ambient flex flex-col">
+      <article class="home-feed-card tilt-card cv-auto group rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/50 dark:border-dark-outline-variant/50 overflow-hidden shadow-ambient flex flex-col">
         <div class="relative aspect-[3/2] overflow-hidden bg-light-surface-container dark:bg-dark-surface-container">
           ${foodImageWithFallback(item.imageUrl, item.foodName, 'w-full h-full object-cover group-hover:scale-105', false, { isPackaged: Boolean(item.packaged), category: item.category })}
           <div class="absolute top-2.5 left-2.5">${suitabilityBadge(item.suitabilityStatus)}</div>
-          <div class="absolute top-2.5 right-2.5">${sourceBadge(item.dataSource)}</div>
           <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-3.5 pt-12 pb-2.5 flex items-end justify-between gap-3 text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.55)]">
             <div class="min-w-0">
               <h3 class="font-headline text-title-md leading-tight truncate">${escapeHtml(item.foodName)}</h3>
@@ -396,7 +379,7 @@ export function renderHomePage(root, navigate) {
       setState({ hydration: updated });
       updateHydrationUI(updated);
       announce(`Added ${amountMl} millilitres of water. Total today ${res.consumedMl} millilitres.`);
-      showToast(`Added ${amountMl} ml water`, 'success');
+      showToast(`Added ${formatVolume(amountMl)} of water`, 'success');
     } catch (err) {
       showToast(err.message || 'Failed to log water.', 'error');
     }
@@ -409,12 +392,13 @@ export function renderHomePage(root, navigate) {
   root.querySelector('#custom-water-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const input = root.querySelector('#custom-water-input');
-    const val = Number(input.value);
-    if (val >= 10 && val <= 2000) {
-      logWater(val);
+    const typed = Number(input.value);
+    const amountMl = toMillilitres(typed);
+    if (amountMl >= 10 && amountMl <= 2000) {
+      logWater(amountMl);
       input.value = '';
     } else {
-      showToast('Enter a water amount between 10 ml and 2000 ml.', 'warning');
+      showToast(`Enter a water amount between ${getUnitSystem() === 'imperial' ? '1 and 68 fl oz' : '10 and 2000 ml'}.`, 'warning');
     }
   });
 
